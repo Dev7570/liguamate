@@ -12,7 +12,7 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: DATABASE_URL
-        value: postgresql+asyncpg://liguamate_db_new_user:pn2GVpNL0sBOT9XCgICdSvArby1dNudb@dpg-dagjf5142hec73ckgrv0-a/liguamate_db_new
+        value: postgresql+asyncpg://liguamate_db_new_user:pn2GVpNL0sBOT9XCglCdSvArby1dNudb@dpg-dagjf5142hec73ckgrv0-a/liguamate_db_new
       - key: FRONTEND_URL
         value: https://liguamate.vercel.app
       - key: SECRET_KEY
