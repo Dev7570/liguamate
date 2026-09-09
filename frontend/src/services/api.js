@@ -34,8 +34,11 @@ class ApiService {
 
     if (response.status === 401) {
       this.clearToken();
-      window.location.href = '/login';
-      throw new Error('Unauthorized');
+      const error = await response.json().catch(() => ({ detail: 'Invalid email or password' }));
+      if (!endpoint.startsWith('/auth/')) {
+        window.location.href = '/login';
+      }
+      throw new Error(error.detail || 'Invalid email or password');
     }
 
     if (!response.ok) {
