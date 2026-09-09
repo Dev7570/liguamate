@@ -139,3 +139,34 @@ async def health_check():
     return {"status": "healthy"}
 
 
+@app.get("/debug/info", tags=["Health"])
+async def debug_info():
+    """Diagnostic endpoint to troubleshoot deployment issues."""
+    import os
+    from sqlalchemy import text
+    db_info = {"tables": [], "error": None}
+    try:
+        async with engine.begin() as conn:
+            if "sqlite" in str(engine.url):
+                result = await conn.execute(text("SELECT name FROM sqlite_master WHERE type='table'"))
+            else:
+                result = await conn.execute(text("SELECT tablename FROM pg_tables WHERE schemaname='public'"))
+            db_info["tables"] = [row[0] for row in result.fetchall()]
+    except Exception as e:
+        db_info["error"] = str(e)
+
+    return {
+        "startup_info": _startup_info,
+        "db_url_masked": str(engine.url).split("@")[-1] if "@" in str(engine.url) else str(engine.url),
+        "db_tables": db_info,
+        "cwd": os.getcwd(),
+        "env_file_exists": os.path.exists(".env"),
+        "db_file_exists": os.path.exists("linguamate.db") if "sqlite" in str(engine.url) else "N/A",
+        "has_gemini_key": bool(settings.gemini_api_key),
+        "has_groq_key": bool(settings.groq_api_key),
+        "has_openai_key": bool(settings.openai_api_key and settings.openai_api_key != "sk-your-openai-api-key-here"),
+        "debug_mode": settings.debug,
+        "frontend_url": settings.frontend_url,
+    }
+
+
