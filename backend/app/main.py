@@ -79,9 +79,26 @@ async def lifespan(app: FastAPI):
         async with engine.begin() as conn:
             await conn.run_sync(_ensure_schema)
     except Exception as e:
-        _startup_info["status"] = f"lifespan_error: {e}"
+        _startup_info["status"] = f"pg_error: {e}"
         _startup_info["errors"].append(traceback.format_exc())
-        logger.error(f"Schema setup failed: {e}")
+        logger.error(f"PostgreSQL failed: {e}")
+        logger.info("Attempting SQLite fallback...")
+
+        # Hot-swap to SQLite
+        from app.database import fallback_to_sqlite
+        fallback_to_sqlite()
+
+        # Re-import the swapped engine
+        from app import database as db_mod
+        try:
+            async with db_mod.engine.begin() as conn:
+                await conn.run_sync(_ensure_schema)
+            _startup_info["status"] = "ok_sqlite_fallback"
+            logger.info("✅ SQLite fallback succeeded — app is running with local DB")
+        except Exception as e2:
+            _startup_info["status"] = f"fallback_also_failed: {e2}"
+            _startup_info["errors"].append(traceback.format_exc())
+            logger.error(f"SQLite fallback also failed: {e2}")
     yield
 
 
@@ -144,10 +161,13 @@ async def debug_info():
     """Diagnostic endpoint to troubleshoot deployment issues."""
     import os
     from sqlalchemy import text
+    from app import database as db_mod
+    current_engine = db_mod.engine
+
     db_info = {"tables": [], "error": None}
     try:
-        async with engine.begin() as conn:
-            if "sqlite" in str(engine.url):
+        async with current_engine.begin() as conn:
+            if "sqlite" in str(current_engine.url):
                 result = await conn.execute(text("SELECT name FROM sqlite_master WHERE type='table'"))
             else:
                 result = await conn.execute(text("SELECT tablename FROM pg_tables WHERE schemaname='public'"))
@@ -157,16 +177,17 @@ async def debug_info():
 
     return {
         "startup_info": _startup_info,
-        "db_url_masked": str(engine.url).split("@")[-1] if "@" in str(engine.url) else str(engine.url),
+        "db_url_masked": str(current_engine.url).split("@")[-1] if "@" in str(current_engine.url) else str(current_engine.url),
         "db_tables": db_info,
         "cwd": os.getcwd(),
         "env_file_exists": os.path.exists(".env"),
-        "db_file_exists": os.path.exists("linguamate.db") if "sqlite" in str(engine.url) else "N/A",
+        "db_file_exists": os.path.exists("linguamate_fallback.db") if "sqlite" in str(current_engine.url) else "N/A",
         "has_gemini_key": bool(settings.gemini_api_key),
         "has_groq_key": bool(settings.groq_api_key),
         "has_openai_key": bool(settings.openai_api_key and settings.openai_api_key != "sk-your-openai-api-key-here"),
         "debug_mode": settings.debug,
         "frontend_url": settings.frontend_url,
+        "using_fallback_sqlite": db_mod.is_sqlite and "fallback" in str(current_engine.url),
     }
 
 

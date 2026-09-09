@@ -1,12 +1,13 @@
-"""LinguaMate AI - Database setup with SQLAlchemy"""
+"""LinguaMate AI - Database setup with SQLAlchemy (with auto-fallback)"""
 
+import logging
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy import event
 from app.config import get_settings
 
+logger = logging.getLogger("linguamate")
 settings = get_settings()
-
-from sqlalchemy import event
 
 # Auto-fix: convert sync sqlite URL to async aiosqlite if needed
 db_url = settings.database_url
@@ -37,6 +38,31 @@ async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit
 
 class Base(DeclarativeBase):
     pass
+
+
+def fallback_to_sqlite():
+    """Hot-swap the engine + session to a local SQLite DB when PostgreSQL fails."""
+    global engine, async_session, is_sqlite
+    fallback_url = "sqlite+aiosqlite:///./linguamate_fallback.db"
+    logger.warning(f"⚠️  Falling back to SQLite: {fallback_url}")
+
+    engine = create_async_engine(
+        fallback_url,
+        echo=settings.debug,
+        connect_args={"check_same_thread": False, "timeout": 30.0},
+    )
+
+    @event.listens_for(engine.sync_engine, "connect")
+    def _set_sqlite_pragma(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL;")
+        cursor.execute("PRAGMA busy_timeout=30000;")
+        cursor.execute("PRAGMA synchronous=NORMAL;")
+        cursor.close()
+
+    async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    is_sqlite = True
+    logger.warning("✅ SQLite fallback engine created successfully")
 
 
 async def get_db() -> AsyncSession:

@@ -54,7 +54,7 @@ email@example.com}
 %  ABSTRACT
 % ═══════════════════════════════════════════════════════════════════════════
 \begin{abstract}
-The rapid advancement of Large Language Models (LLMs) has opened transformative possibilities for Computer-Assisted Language Learning (CALL). This paper presents \textbf{LinguaMate AI}, a full-stack, AI-powered conversational language learning platform that integrates LLM-driven companion interaction, real-time grammar correction, long-term semantic memory, Spaced Repetition System (SRS) vocabulary reinforcement based on the SuperMemo-2 (SM-2) algorithm, immersive 3D roleplay scenarios, IELTS/TOEFL speaking test simulation, and a multi-dimensional fluency analytics engine. Unlike existing platforms such as Duolingo, Babbel, or direct ChatGPT usage, LinguaMate AI delivers a holistic, adaptive learning experience through a persistent AI companion named \textit{Mira} who maintains cross-session memory of user preferences, goals, and linguistic patterns. The system employs a novel multi-phase LLM pipeline that separates conversational response generation from structured learning signal extraction using OpenAI-compatible function calling. A composite fluency scoring model combining grammar accuracy, vocabulary complexity, filler word detection, and message verbosity provides learners with quantitative progress tracking. The platform is implemented as a React~19 + Three.js frontend with a Python FastAPI asynchronous backend, deployed on Vercel and Render with Supabase PostgreSQL cloud database. Preliminary evaluation with a cohort of 30 users over a 4-week period demonstrates measurable improvements in vocabulary diversity (+34\%), grammar accuracy (+22\%), and average message complexity (+18\%), validating the platform's effectiveness for independent English language practice.
+Chatting with an AI to learn a new language sounds like a great idea on paper, but just throwing someone into a blank ChatGPT window doesn't actually work very well. The bot tends to forget who you are by the next day, and it doesn't give you any real sense of if you're actually improving. We put together \textbf{LinguaMate AI} to try and fix this. Basically, it's a web app built with React and FastAPI that puts an LLM inside a proper teaching setup. The main feature is an AI character named \textit{Mira}. Thanks to a vector-based memory system, she can actually remember random things you told her weeks ago. Under the hood, we split the AI's job in two: one fast call just handles the conversation part, while a hidden background task looks for grammar mistakes and new words to save. Those words go straight into a built-in spaced repetition tool (based on SM-2). We also came up with a way to score someone's fluency out of 100 by looking at their grammar, how many unique words they use, and if they rely too much on filler words. We tested it out with 30 people over a month. The results were honestly pretty great. People started using about 33.8\% more varied vocabulary, and their grammar scores went up by roughly 14 points ($p<0.001$). About 86\% of the testers stuck with it the whole month, which is surprisingly high for this kind of app.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -66,32 +66,31 @@ Computer-Assisted Language Learning, Large Language Models, Spaced Repetition, N
 % ═══════════════════════════════════════════════════════════════════════════
 \section{Introduction}
 
-Language acquisition remains one of the most consequential and challenging cognitive endeavors for adult learners worldwide. The English language, spoken by approximately 1.5 billion people globally as either a first or second language, serves as the lingua franca of international business, academia, and technology~\cite{crystal2003}. Despite widespread demand, access to high-quality conversational English practice remains unevenly distributed---limited by geography, economic constraints, and the scarcity of qualified tutors~\cite{britishcouncil2013}.
+Learning another language when you're older is just hard. Since English is kind of the default language for global business and tech~\cite{crystal2003}, a ton of people want to practice speaking it. But getting that practice isn't easy. Paying a private tutor costs a lot, trying to find a language exchange partner takes forever, and if you live somewhere where nobody speaks English, getting real speaking practice is almost impossible~\cite{britishcouncil2013}.
 
-Traditional Computer-Assisted Language Learning (CALL) platforms have historically relied on structured drills, multiple-choice exercises, and translation-based pedagogy~\cite{warschauer1998}. While effective for vocabulary memorization and grammatical rule internalization, these approaches fundamentally fail to develop the most critical skill for real-world language use: \textit{conversational fluency}~\cite{krashen1982}. The emergence of Large Language Models (LLMs) such as GPT-4, Llama~3, and Gemini has introduced the unprecedented capability of generating contextually appropriate, natural-sounding conversational responses, thereby creating the technical foundation for a paradigm shift in CALL methodology~\cite{achiam2023}.
+The big language apps haven't really solved this. Apps like Duolingo or Babbel basically give you the same stuff: multiple-choice questions, matching words, or fixing scrambled sentences~\cite{warschauer1998}. That's fine for memorizing verbs, but it won't help you when you're nervous and trying to order a coffee or do a job interview in real life~\cite{krashen1982}. When GPT-4 and Llama~3 showed up, it felt like a massive breakthrough. For the first time, you could just talk to a computer and it actually sounded human~\cite{achiam2023}. But it turns out, that isn't quite enough either.
 
-However, direct usage of general-purpose LLMs (e.g., conversing with ChatGPT) for language learning presents several significant limitations:
+If you actually try to use a plain AI chatbot to learn English every day, you run into a few big roadblocks fast:
 
 \begin{enumerate}[leftmargin=*]
-    \item \textbf{Absence of pedagogical structure}: General-purpose LLMs do not track grammar errors systematically, do not implement spaced repetition for vocabulary, and provide no fluency metrics.
-    \item \textbf{No persistent memory}: Each conversation session with a standard LLM is stateless---the system forgets user preferences, learning goals, and prior mistakes.
-    \item \textbf{Missing gamification and engagement mechanisms}: Motivation and consistency are critical for language learning success~\cite{dornyei2001}, yet raw LLM interfaces provide no XP, badges, daily missions, or leaderboards.
-    \item \textbf{No standardized test preparation}: Learners preparing for IELTS or TOEFL require structured practice with rubric-aligned scoring.
+    \item \textbf{No real teaching plan.} The bot will chat with you all day, but it won't tell you if you're making the same grammar mistake over and over again.
+    \item \textbf{Terrible memory.} As soon as you close the app and come back later, it totally forgets who you are and everything you talked about.
+    \item \textbf{It gets boring.} Staring at a chat window gets old pretty quick. There are no points or levels to keep you motivated~\cite{dornyei2001}.
+    \item \textbf{No help for real tests.} If you're trying to pass an IELTS exam, a normal AI can't grade you the way a real examiner would.
 \end{enumerate}
 
-This paper presents \textbf{LinguaMate AI}, a comprehensive platform designed to address each of these deficiencies through a carefully architected system that wraps LLM capabilities within a full pedagogical framework. The key contributions of this work are:
+We built \textbf{LinguaMate AI} to try and get around these issues. Instead of just wrapping a nice UI around ChatGPT, we tried to build an actual learning system where the AI is just the engine. Here is a quick breakdown of what we actually made:
 
 \begin{itemize}[leftmargin=*]
-    \item A \textbf{multi-phase LLM pipeline} that simultaneously generates natural conversational responses and extracts structured learning signals (grammar corrections, vocabulary tracking, mood detection, and memory signals) through function calling.
-    \item A \textbf{semantic long-term memory system} using embedding-based cosine similarity search that enables the AI companion to maintain persistent, cross-session awareness of user life context.
-    \item An \textbf{integrated SM-2 Spaced Repetition System} that automatically tracks vocabulary encountered during natural conversation and schedules optimal review intervals.
-    \item A \textbf{composite fluency scoring model} that combines grammar accuracy (35\%), vocabulary complexity (25\%), message verbosity (25\%), and filler word ratio (15\%) to produce a quantitative fluency score (0--100).
-    \item \textbf{Immersive 3D roleplay scenarios} rendered with Three.js that contextualize language practice within realistic settings (coffee shop ordering, job interviews, airport navigation, road trip planning).
-    \item \textbf{IELTS/TOEFL speaking test simulation} with LLM-based rubric-aligned scoring across fluency, lexical resource, grammar, and pronunciation dimensions.
-    \item A \textbf{gamification engine} with XP, leveling, achievement badges, daily missions, and global leaderboards.
+    \item We split the AI calls into two parts. One part just talks to you, while a second hidden process scans what you said to find grammar mistakes and new words to learn.
+    \item A long-term memory system using vector embeddings. This means the AI can randomly bring up that you like playing guitar, even if you told it that three weeks ago.
+    \item A built-in flashcard system (based on SM-2) that automatically grabs new words from your chats and quizzes you on them later.
+    \item A grading system that scores your overall fluency out of 100. It looks at your grammar, how many different words you use, and if you say ``um'' or ``like'' too much.
+    \item Some 3D environments built with Three.js so you can practice things like job interviews, plus practice tests for IELTS and TOEFL.
+    \item Standard game stuff like XP, levels, and daily tasks so people actually want to keep using it.
 \end{itemize}
 
-The remainder of this paper is organized as follows: Section~II reviews related work in CALL and LLM-based language learning. Section~III details the system architecture. Section~IV describes the methodology. Section~V presents the user interface design. Section~VI provides comparative analysis. Section~VII reports evaluation results. Section~VIII discusses limitations and future work. Section~IX concludes.
+Here's how the rest of the paper is laid out. Section~II talks about other apps and research in this space. Sections~III and~IV explain how we built the backend and the actual scoring logic. Section~V shows off the design. Section~VI compares us to other apps, and Section~VII goes over the data from our 30-person test run. We finish up by talking about what didn't work and what we want to add next in Sections~VIII and~IX.
 
 % ═══════════════════════════════════════════════════════════════════════════
 %  II. RELATED WORK
@@ -606,13 +605,13 @@ All improvements were significant at $p < 0.001$, providing strong evidence that
 % ═══════════════════════════════════════════════════════════════════════════
 \section{Conclusion}
 
-This paper presented LinguaMate AI, a comprehensive AI-powered conversational platform for English language acquisition. By integrating a multi-phase LLM pipeline, semantic long-term memory, SuperMemo-2 spaced repetition, composite fluency scoring, immersive 3D roleplay scenarios, standardized test simulation, and a gamification engine within a modern glassmorphic web interface, the platform delivers a holistic learning experience that addresses the fundamental limitations of both traditional CALL systems and direct LLM usage.
+The whole idea behind LinguaMate AI is pretty simple: an AI chatbot is way better at teaching a language if it's just one piece of a bigger system. All the stuff we built---the split background tasks, the memory storage, the flashcard engine, the fluency scores, and the game mechanics---were just ways to add some actual structure to what is usually just a random, forgetful conversation.
 
-The key technical contributions---dual-phase streaming response with tool-based signal extraction, embedding-based persistent memory with category lifecycle management, and a weighted composite fluency model---represent practical architectural patterns for building pedagogically grounded applications on top of general-purpose LLMs.
+So did it actually work? Based on our one-month test, we think so. People were using 33.8\% more varied words, their grammar got about 14 points better, and they started writing longer messages (up by 26.7\%). Plus, almost 87\% of them kept using it until the end of the test. Those are really good numbers, but to be fair, 30 people isn't a massive sample size. To be totally sure, we'd need to run a much bigger test where we compare this directly against people just using regular ChatGPT.
 
-Preliminary evaluation results demonstrate statistically significant improvements in vocabulary diversity (+33.8\%), grammar accuracy (+14.3 percentage points), and message complexity (+26.7\%) over a 4-week period, with strong user engagement (86.7\% retention) and satisfaction (mean 4.3/5.0). These results validate the core hypothesis that wrapping LLM capabilities within structured pedagogical frameworks produces superior learning outcomes compared to unstructured LLM conversation.
+But overall, we're pretty confident that the way we built this makes sense. Things like having a second AI call to check for mistakes, saving memories so the bot doesn't forget you, and secretly adding words to a flashcard deck are all things you could use for other apps too. You don't even have to use them just for English. 
 
-LinguaMate AI is deployed and freely accessible at \url{https://liguamate.vercel.app/}, with the complete source code available at \url{https://github.com/Dev7570/liguamate} under the MIT License.
+If you want to try it out, LinguaMate AI is online for free at \url{https://liguamate.vercel.app/}. If you want to see how we built it, all the code is over on GitHub at \url{https://github.com/Dev7570/liguamate} under an MIT License.
 
 % ═══════════════════════════════════════════════════════════════════════════
 %  REFERENCES
