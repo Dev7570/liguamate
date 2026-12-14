@@ -47,7 +47,7 @@ const STEPS = [
     num: '4',
     icon: TrendingUp,
     title: 'Achieve Fluency',
-    desc: 'Follow personalized daily tasks, streak milestones, and CEFR analytics every day.',
+    desc: 'Follow personalized daily tasks, streak milestones, and fluency analytics every day.',
   },
 ];
 
@@ -90,7 +90,7 @@ const FEATURES = [
   {
     icon: BarChart3,
     title: 'Fluency Insights',
-    desc: 'Track grammar patterns, XP, streaks, leaderboard rank, and adaptive personalized study plans.',
+    desc: 'Track grammar patterns, fluency scores, streaks, activity heatmap, and milestones.',
   },
 ];
 
@@ -137,7 +137,7 @@ const PERSONAS = [
     badge: 'Exam Ready',
     icon: GraduationCap,
     gradient: 'from-[#1E293B] via-[#1E3A8A] to-[#0F172A]',
-    stat: 'Band 7.5+ Speaking Prep',
+    stat: 'IELTS & TOEFL + SRS Decks',
   },
   {
     title: 'Travelers',
@@ -145,7 +145,7 @@ const PERSONAS = [
     badge: 'Real Scenarios',
     icon: Plane,
     gradient: 'from-[#0F172A] via-[#0E7490] to-[#164E63]',
-    stat: '12+ Guided Roleplays',
+    stat: '4 Guided Roleplay Scenarios',
   },
   {
     title: 'Professionals',
@@ -179,7 +179,7 @@ const TRACKS = [
   {
     name: 'Daily Starter',
     tagline: 'Build confidence 10 minutes a day',
-    price: '$0',
+    price: '₹0',
     unit: '/month',
     highlighted: false,
     cta: 'Start Free',
@@ -193,7 +193,7 @@ const TRACKS = [
   {
     name: 'Full Immersion',
     tagline: 'Most popular for serious learners',
-    price: '$0',
+    price: '₹0',
     unit: ' Early Access',
     highlighted: true,
     badge: 'Recommended',
@@ -203,21 +203,21 @@ const TRACKS = [
       'Voice pronunciation lab & mic transcription',
       'Smart SRS flashcards imported from chats',
       'Real-time WebSocket language exchange',
-      'Detailed CEFR grammar & fluency insights',
+      'Grammar trends, fluency & vocab insights',
     ],
   },
   {
     name: 'Exam Mastery',
     tagline: 'Targeted IELTS & TOEFL speaking prep',
-    price: '$0',
+    price: '₹0',
     unit: ' Included Free',
     highlighted: false,
     cta: 'Try Mock Exam',
     features: [
       'Everything in Full Immersion',
-      'Part 1, Part 2 Cue Card & Part 3 simulations',
+      'IELTS Part 1–3 & TOEFL speaking simulations',
       'Timed prep & recording countdowns',
-      'Instant band scorecard & improvement tips',
+      'Instant band scorecard, CEFR level & study plan',
     ],
   },
 ];
