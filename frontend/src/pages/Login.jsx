@@ -6,18 +6,23 @@ import AuthCard from '../components/AuthCard';
 import LinguaMateLogo from '../components/LinguaMateLogo';
 import LiveTutorPreview from '../components/LiveTutorPreview';
 import LandingShowcase from '../components/LandingShowcase';
+import FeaturePlaygroundModal from '../components/FeaturePlaygroundModal';
+import { AboutModal, ContactModal } from '../components/CompanyModals';
 
 const NAV_ITEMS = [
-  { id: 'live-tutor', label: 'Live Tutor' },
-  { id: 'how-it-works', label: 'How It Works' },
-  { id: 'features', label: 'Features' },
-  { id: 'tracks', label: 'Compare' },
-  { id: 'faq', label: 'FAQ' },
+  { id: 'live-tutor', label: 'Live Tutor', type: 'scroll' },
+  { id: 'features', label: 'Features', type: 'scroll' },
+  { id: 'about', label: 'About', type: 'about' },
+  { id: 'contact', label: 'Contact', type: 'contact' },
+  { id: 'faq', label: 'FAQ', type: 'scroll' },
 ];
 
 export default function Login({ initialMode = 'login' }) {
   const prefersReducedMotion = useReducedMotion();
   const [modeRequest, setModeRequest] = useState(null);
+  const [activeFeature, setActiveFeature] = useState(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
 
   const scrollToSection = useCallback(
     (sectionId) => {
@@ -74,7 +79,11 @@ export default function Login({ initialMode = 'login' }) {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => scrollToSection(item.id)}
+                onClick={() => {
+                  if (item.type === 'about') setAboutOpen(true);
+                  else if (item.type === 'contact') setContactOpen(true);
+                  else scrollToSection(item.id);
+                }}
                 className="text-sm font-medium text-slate-300 transition-colors hover:text-white focus:outline-none focus-visible:text-[#67E8F9]"
               >
                 {item.label}
@@ -202,7 +211,30 @@ export default function Login({ initialMode = 'login' }) {
       </section>
 
       {/* ─── Scrollable Product Showcase Sections Below the Fold ─────────────── */}
-      <LandingShowcase onOpenAuth={handleOpenAuth} onScrollTo={scrollToSection} />
+      <LandingShowcase
+        onOpenAuth={handleOpenAuth}
+        onScrollTo={scrollToSection}
+        onOpenFeature={(id) => setActiveFeature(id)}
+        onOpenAbout={() => setAboutOpen(true)}
+        onOpenContact={() => setContactOpen(true)}
+      />
+
+      {/* Interactive Feature Playground & Creator Modals */}
+      <FeaturePlaygroundModal
+        featureId={activeFeature}
+        onClose={() => setActiveFeature(null)}
+        onStartAuth={handleOpenAuth}
+        onTryLiveTutor={() => {
+          setActiveFeature(null);
+          scrollToSection('live-tutor');
+        }}
+      />
+      <AboutModal
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        onOpenContact={() => setContactOpen(true)}
+      />
+      <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
     </div>
   );
 }

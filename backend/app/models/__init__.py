@@ -8,6 +8,7 @@ from app.models.vocabulary import VocabularyProgress
 from app.models.flashcard import FlashcardDeck, Flashcard
 from app.models.test_result import TestResult
 from app.models.exam_session import ExamSession
+from app.models.contact import ContactMessage
 
 __all__ = [
     "User",
@@ -20,5 +21,6 @@ __all__ = [
     "Flashcard",
     "TestResult",
     "ExamSession",
+    "ContactMessage",
 ]
 

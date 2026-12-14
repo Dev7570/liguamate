@@ -20,7 +20,7 @@ const LEGAL_CONTENT = {
       },
       {
         heading: '4. Contact & Deletion',
-        body: 'You can delete conversations inside the app or contact the LinguaMateAI support email listed on our Google Auth consent page to request full account removal.',
+        body: 'LinguaMateAI is operated by Dev Gupta (Delhi, India). You can delete conversations directly inside the app or email devggre@gmail.com to request full account and data removal.',
       },
     ],
   },
@@ -37,8 +37,8 @@ const LEGAL_CONTENT = {
         body: 'You are responsible for keeping your account credentials secure and providing accurate account information when signing up.',
       },
       {
-        heading: '3. AI Feedback Disclaimer',
-        body: 'Automated speaking scores and CEFR estimates are practice aids and do not represent official IELTS or TOEFL exam scores.',
+        heading: '3. AI Feedback Disclaimer & Contact',
+        body: 'Automated speaking scores and CEFR estimates are educational practice aids and do not represent official IELTS or TOEFL exam scores. For questions or feedback, contact Dev Gupta at devggre@gmail.com (Delhi, India).',
       },
     ],
   },

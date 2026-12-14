@@ -419,6 +419,14 @@ class ApiService {
   async getExamHistory() {
     return this.request('/exam/history/list');
   }
+
+  // ── Contact ───────────────────────────────────────────────
+  async submitContact(data) {
+    return this.request('/contact', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
 }
 
 const api = new ApiService();

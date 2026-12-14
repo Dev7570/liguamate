@@ -12,7 +12,7 @@ from app.config import get_settings
 from app.database import engine, Base
 import app.models  # Ensures all ORM models are registered
 from app.routers import auth, conversations, tasks, progress, activities
-from app.routers import pronunciation, flashcards, exchange, tests, insights, exam
+from app.routers import pronunciation, flashcards, exchange, tests, insights, exam, contact
 
 logger = logging.getLogger("linguamate")
 settings = get_settings()
@@ -145,6 +145,7 @@ app.include_router(exchange.router)
 app.include_router(tests.router)
 app.include_router(insights.router)
 app.include_router(exam.router)
+app.include_router(contact.router)
 
 
 # ─── Health Check ────────────────────────────────────────────────────────────
