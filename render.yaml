@@ -17,5 +17,11 @@ services:
         value: https://liguamate.vercel.app
       - key: SECRET_KEY
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
       - key: DEBUG
         value: "false"

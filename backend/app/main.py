@@ -36,6 +36,8 @@ def _ensure_schema(conn):
             "companion": "VARCHAR(20) DEFAULT 'mira'",
             "xp": "INTEGER DEFAULT 0",
             "target_language": "VARCHAR(50) DEFAULT 'English'",
+            "auth_provider": "VARCHAR(20) DEFAULT 'local'",
+            "google_id": "VARCHAR(255)",
         },
         "vocabulary_progress": {
             "next_review_at": "TIMESTAMP WITH TIME ZONE",

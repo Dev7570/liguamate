@@ -41,7 +41,6 @@ export default function ExchangePage() {
   };
 
   const language = user?.target_language || 'English';
-  const token = localStorage.getItem('linguamate_token');
 
   useEffect(() => {
     return () => {
@@ -117,7 +116,7 @@ export default function ExchangePage() {
     const partnerLabel = aiSession ? `${p.name || 'AI Partner'} (AI)` : (p.name || 'a partner');
     setMessages([{ type:'system', content:`You matched with ${partnerLabel}! Start chatting in ${language}. 🌟` }]);
     timerRef.current = setInterval(() => setSessionTime(t => t+1), 1000);
-    const ws = new WebSocket(`${WS_BASE}/exchange/chat/${sid}?token=${token}`);
+    const ws = new WebSocket(`${WS_BASE}/exchange/chat/${sid}`);
     ws.onopen = () => {};
     ws.onmessage = e => {
       const data = JSON.parse(e.data);

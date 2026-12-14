@@ -18,6 +18,14 @@ class Settings(BaseSettings):
     refresh_token_expire_days: int = 7
     algorithm: str = "HS256"
 
+    # OAuth (Google / GitHub)
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8000/auth/google/callback"
+    github_client_id: str = ""
+    github_client_secret: str = ""
+    github_redirect_uri: str = "http://localhost:8000/auth/github/callback"
+
     # AI Provider Settings (Supports OpenAI, Groq, or Gemini)
     openai_api_key: str = ""
     groq_api_key: str = ""

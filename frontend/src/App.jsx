@@ -8,8 +8,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Eager imports — first pages users see (no loading delay)
-import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
+import AuthCallback from './pages/AuthCallback';
+import LegalPage from './pages/LegalPage';
 
 // Lazy imports — code-split heavy pages for smaller initial bundle
 const ChatPage = lazy(() => import('./pages/ChatPage'));
@@ -70,7 +71,7 @@ function ProtectedRoute({ children }) {
 function PublicRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
 
-  if (loading) return null;
+  if (loading && localStorage.getItem('linguamate_user')) return null;
   return isAuthenticated ? <Navigate to="/chat" replace /> : children;
 }
 
@@ -82,7 +83,7 @@ function AppRoutes() {
         path="/"
         element={
           <PublicRoute>
-            <LandingPage />
+            <Login initialMode="login" />
           </PublicRoute>
         }
       />
@@ -102,6 +103,9 @@ function AppRoutes() {
           </PublicRoute>
         }
       />
+      <Route path="/auth/callback" element={<AuthCallback />} />
+      <Route path="/privacy" element={<LegalPage type="privacy" />} />
+      <Route path="/terms" element={<LegalPage type="terms" />} />
 
       {/* Protected */}
       <Route

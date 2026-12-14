@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,7 +15,19 @@ import {
   AlertCircle,
   X,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 import LinguaMateLogo from './LinguaMateLogo';
+
+const OAUTH_ERROR_MESSAGES = {
+  google_not_configured:
+    'Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in backend/.env.',
+  access_denied: 'Google sign-in was canceled.',
+  invalid_state: 'Security check failed (invalid OAuth state). Please try again.',
+  email_not_verified: 'Your Google account email must be verified to sign in.',
+  session_cookie_failed:
+    'Could not confirm your session cookie. Please allow cookies and try again.',
+};
 
 const loginSchema = z.object({
   email: z
@@ -84,10 +97,14 @@ function GitHubIcon() {
 }
 
 export default function AuthCard({ initialMode = 'login' }) {
+  const { login, signup } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [mode, setMode] = useState(initialMode === 'signup' ? 'signup' : 'login');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [oauthLoading, setOauthLoading] = useState(null);
+  const [serverError, setServerError] = useState('');
   const [toast, setToast] = useState(null);
   const prefersReducedMotion = useReducedMotion();
 
@@ -112,7 +129,20 @@ export default function AuthCard({ initialMode = 'login' }) {
 
   useEffect(() => {
     setMode(initialMode === 'signup' ? 'signup' : 'login');
+    setServerError('');
   }, [initialMode]);
+
+  useEffect(() => {
+    const oauthErr = searchParams.get('oauth_error');
+    if (oauthErr) {
+      setServerError(
+        OAUTH_ERROR_MESSAGES[oauthErr] || 'Google sign-in failed. Please try again.'
+      );
+      const next = new URLSearchParams(searchParams);
+      next.delete('oauth_error');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -123,6 +153,7 @@ export default function AuthCard({ initialMode = 'login' }) {
   const toggleMode = () => {
     const nextMode = isSignup ? 'login' : 'signup';
     setMode(nextMode);
+    setServerError('');
     setShowPassword(false);
     setShowConfirmPassword(false);
     reset({
@@ -135,26 +166,44 @@ export default function AuthCard({ initialMode = 'login' }) {
   };
 
   const onSubmit = async (data) => {
-    // TODO: Replace fake async submit with real auth API call (e.g., api.login / api.signup via AuthContext)
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    setServerError('');
+    try {
+      if (isSignup) {
+        await signup({
+          name: data.fullName,
+          email: data.email,
+          password: data.password,
+        });
+      } else {
+        await login(data.email, data.password, Boolean(data.rememberMe));
+      }
 
-    setToast({
-      title: isSignup ? 'Account created!' : 'Signed in successfully!',
-      description: isSignup
-        ? `Welcome to LinguaMateAI, ${data.fullName}! Your AI tutor is ready.`
-        : `Welcome back (${data.email}). Continuing your language journey.`,
-    });
+      setToast({
+        title: isSignup ? 'Account created!' : 'Signed in successfully!',
+        description: isSignup
+          ? `Welcome to LinguaMateAI, ${data.fullName}!`
+          : `Welcome back (${data.email}).`,
+      });
+      navigate('/chat', { replace: true });
+    } catch (err) {
+      setServerError(err?.message || 'Authentication failed. Please try again.');
+    }
   };
 
-  const handleOAuthClick = async (provider) => {
+  const handleOAuthClick = (provider) => {
     if (isSubmitting || oauthLoading) return;
-    setOauthLoading(provider);
-    // TODO: Replace fake OAuth flow with real Google / GitHub OAuth redirect
-    await new Promise((resolve) => setTimeout(resolve, 850));
-    setOauthLoading(null);
+    setServerError('');
+
+    if (provider === 'Google') {
+      setOauthLoading('Google');
+      window.location.href = api.getGoogleAuthUrl();
+      return;
+    }
+
+    // TODO: Add GitHub OAuth Authorization Code flow (/auth/github)
     setToast({
-      title: `${provider} sign-in preview`,
-      description: `Demo ${provider} OAuth flow triggered. Connect real OAuth credentials in production.`,
+      title: 'GitHub sign-in coming next',
+      description: 'Google OAuth and Email sign-in are ready first — GitHub OAuth will follow soon.',
     });
   };
 
@@ -234,6 +283,17 @@ export default function AuthCard({ initialMode = 'login' }) {
               : 'Continue your language journey'}
           </p>
         </div>
+
+        {/* Server / OAuth Error Alert */}
+        {serverError && (
+          <div
+            role="alert"
+            className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2.5 text-xs text-rose-200"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
+            <span className="leading-relaxed">{serverError}</span>
+          </div>
+        )}
 
         {/* Animated Flip / Slide Form Container */}
         <div style={{ perspective: 1200 }}>
@@ -515,9 +575,18 @@ export default function AuthCard({ initialMode = 'login' }) {
         </p>
 
         {/* Trust Line */}
-        <p className="mt-4 border-t border-white/10 pt-4 text-center text-xs text-slate-400">
-          No credit card required • Cancel anytime
-        </p>
+        <div className="mt-4 border-t border-white/10 pt-4 text-center text-xs text-slate-400">
+          <p>No credit card required • Cancel anytime</p>
+          <div className="mt-2 flex items-center justify-center gap-3 text-[11px] text-slate-400/90">
+            <Link to="/privacy" className="transition-colors hover:text-[#67E8F9]">
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true">•</span>
+            <Link to="/terms" className="transition-colors hover:text-[#67E8F9]">
+              Terms of Service
+            </Link>
+          </div>
+        </div>
       </motion.section>
     </>
   );

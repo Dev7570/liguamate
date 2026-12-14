@@ -23,6 +23,8 @@ class User(Base):
     companion: Mapped[str] = mapped_column(String(20), default="mira")
     target_language: Mapped[str] = mapped_column(String(50), default="English")
     avatar_emoji: Mapped[str] = mapped_column(String(10), default="😊")
+    auth_provider: Mapped[str] = mapped_column(String(20), default="local")
+    google_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     xp: Mapped[int] = mapped_column(default=0)
     parent_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("users.id"), nullable=True

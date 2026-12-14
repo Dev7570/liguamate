@@ -3,12 +3,12 @@
 import uuid
 import asyncio
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models.user import User
-from app.utils.auth import get_current_user, verify_token
+from app.utils.auth import get_current_user, verify_token, SESSION_COOKIE_NAME
 from app.services.ai_service import get_ai_client_and_model, clean_ai_reply
 
 router = APIRouter(prefix="/exchange", tags=["Language Exchange"])
@@ -266,10 +266,14 @@ async def _generate_ai_exchange_reply(session: dict, user_message: str) -> str:
 
 
 @router.websocket("/chat/{session_id}")
-async def exchange_chat(websocket: WebSocket, session_id: str, token: str):
+async def exchange_chat(
+    websocket: WebSocket,
+    session_id: str,
+    token: str | None = Query(default=None),
+):
     """Real-time WebSocket chat for a matched exchange session (human or AI)."""
-    # Verify token
-    user_id = verify_token(token)
+    auth_token = websocket.cookies.get(SESSION_COOKIE_NAME) or token
+    user_id = verify_token(auth_token)
     if not user_id:
         await websocket.close(code=4001)
         return

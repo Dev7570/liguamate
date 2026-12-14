@@ -6,34 +6,33 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 class ApiService {
   constructor() {
-    this.token = localStorage.getItem('linguamate_token');
+    // Clean up legacy localStorage token if present; sessions now use httpOnly cookies
+    localStorage.removeItem('linguamate_token');
   }
 
-  setToken(token) {
-    this.token = token;
-    localStorage.setItem('linguamate_token', token);
-  }
-
-  clearToken() {
-    this.token = null;
+  clearSessionCache() {
     localStorage.removeItem('linguamate_token');
     localStorage.removeItem('linguamate_user');
+  }
+
+  getGoogleAuthUrl() {
+    return `${API_BASE}/auth/google`;
   }
 
   async request(endpoint, options = {}) {
     const headers = {
       'Content-Type': 'application/json',
-      ...(this.token && { Authorization: `Bearer ${this.token}` }),
       ...options.headers,
     };
 
     const response = await fetch(`${API_BASE}${endpoint}`, {
       ...options,
       headers,
+      credentials: 'include',
     });
 
     if (response.status === 401) {
-      this.clearToken();
+      this.clearSessionCache();
       const error = await response.json().catch(() => ({ detail: 'Invalid email or password' }));
       if (!endpoint.startsWith('/auth/')) {
         window.location.href = '/login';
@@ -59,7 +58,6 @@ class ApiService {
       method: 'POST',
       body: JSON.stringify(data),
     });
-    this.setToken(result.access_token);
     localStorage.setItem('linguamate_user', JSON.stringify({
       id: result.user_id,
       name: result.name,
@@ -67,17 +65,27 @@ class ApiService {
     return result;
   }
 
-  async login(email, password) {
+  async login(email, password, rememberMe = false) {
     const result = await this.request('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, remember_me: rememberMe }),
     });
-    this.setToken(result.access_token);
     localStorage.setItem('linguamate_user', JSON.stringify({
       id: result.user_id,
       name: result.name,
     }));
     return result;
+  }
+
+  async logout() {
+    try {
+      await fetch(`${API_BASE}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } finally {
+      this.clearSessionCache();
+    }
   }
 
   async getProfile() {
@@ -133,15 +141,15 @@ class ApiService {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              ...(this.token && { Authorization: `Bearer ${this.token}` }),
             },
+            credentials: 'include',
             body: JSON.stringify({ content }),
             signal: abortController.signal,
           }
         );
 
         if (response.status === 401) {
-          this.clearToken();
+          this.clearSessionCache();
           window.location.href = '/login';
           return;
         }
@@ -209,14 +217,12 @@ class ApiService {
 
     const response = await fetch(`${API_BASE}/conversations/transcribe`, {
       method: 'POST',
-      headers: {
-        ...(this.token && { Authorization: `Bearer ${this.token}` }),
-      },
+      credentials: 'include',
       body: formData,
     });
 
     if (response.status === 401) {
-      this.clearToken();
+      this.clearSessionCache();
       window.location.href = '/login';
       throw new Error('Unauthorized');
     }
@@ -310,7 +316,7 @@ class ApiService {
     formData.append('level', level);
     const response = await fetch(`${API_BASE}/pronunciation/evaluate`, {
       method: 'POST',
-      headers: { ...(this.token && { Authorization: `Bearer ${this.token}` }) },
+      credentials: 'include',
       body: formData,
     });
     if (!response.ok) { const e = await response.json().catch(()=>({detail:'Failed'})); throw new Error(e.detail); }
@@ -365,7 +371,7 @@ class ApiService {
     formData.append('prompt_used', promptUsed);
     const response = await fetch(`${API_BASE}/tests/evaluate`, {
       method: 'POST',
-      headers: { ...(this.token && { Authorization: `Bearer ${this.token}` }) },
+      credentials: 'include',
       body: formData,
     });
     if (!response.ok) { const e = await response.json().catch(()=>({detail:'Evaluation failed'})); throw new Error(e.detail); }
@@ -395,7 +401,7 @@ class ApiService {
     formData.append('prompt_used', promptUsed);
     const response = await fetch(`${API_BASE}/exam/${sessionId}/submit-part`, {
       method: 'POST',
-      headers: { ...(this.token && { Authorization: `Bearer ${this.token}` }) },
+      credentials: 'include',
       body: formData,
     });
     if (!response.ok) { const e = await response.json().catch(()=>({detail:'Submission failed'})); throw new Error(e.detail); }

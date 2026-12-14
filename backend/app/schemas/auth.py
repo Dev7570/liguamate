@@ -22,11 +22,12 @@ class SignupRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+    remember_me: bool = False
 
 
 class TokenResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
+    access_token: str = ""
+    token_type: str = "cookie"
     user_id: str
     name: str
 
@@ -40,6 +41,7 @@ class UserProfile(BaseModel):
     companion: str
     target_language: str = "English"
     avatar_emoji: str
+    auth_provider: str = "local"
     created_at: str
 
     class Config:
