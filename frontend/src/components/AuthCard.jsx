@@ -96,7 +96,7 @@ function GitHubIcon() {
   );
 }
 
-export default function AuthCard({ initialMode = 'login' }) {
+export default function AuthCard({ initialMode = 'login', modeRequest = null }) {
   const { login, signup } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -131,6 +131,12 @@ export default function AuthCard({ initialMode = 'login' }) {
     setMode(initialMode === 'signup' ? 'signup' : 'login');
     setServerError('');
   }, [initialMode]);
+
+  useEffect(() => {
+    if (!modeRequest) return;
+    setMode(modeRequest.mode === 'signup' ? 'signup' : 'login');
+    setServerError('');
+  }, [modeRequest]);
 
   useEffect(() => {
     const oauthErr = searchParams.get('oauth_error');

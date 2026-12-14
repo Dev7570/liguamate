@@ -480,7 +480,7 @@ function CameraParallaxRig({ pointerRef, reducedMotion }) {
   return null;
 }
 
-export default function Scene3D() {
+export default function Scene3D({ contained = false }) {
   const [isMobile, setIsMobile] = useState(
     () => (typeof window !== 'undefined' ? window.innerWidth < 768 : false)
   );
@@ -525,7 +525,9 @@ export default function Scene3D() {
 
   return (
     <div
-      className="fixed inset-0 z-0 overflow-hidden bg-gradient-to-br from-[#0B1120] via-[#0E162D] to-[#111B3A]"
+      className={`${
+        contained ? 'absolute' : 'fixed'
+      } inset-0 z-0 overflow-hidden bg-gradient-to-br from-[#0B1120] via-[#0E162D] to-[#111B3A]`}
       aria-hidden="true"
     >
       <Canvas
