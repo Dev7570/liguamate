@@ -209,7 +209,11 @@ async def generate_match_game(db: AsyncSession, user_id: str, count: int = 6) ->
     )
     user_words = result.scalars().all()
     
-    pairs = [{"word": w.word, "meaning": w.meaning, "id": w.id} for w in user_words]
+    pairs = [
+        {"word": w.word, "meaning": meaning, "id": w.id}
+        for w in user_words
+        if (meaning := getattr(w, "meaning", None))
+    ]
     
     # Fill remaining with curated if not enough user words
     if len(pairs) < count:

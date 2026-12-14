@@ -2,6 +2,7 @@ node_modules/
 dist/
 build/
 .env
+**/.env
 __pycache__/
 *.pyc
 *.pyo
@@ -16,3 +17,8 @@ pip-delete-this-directory.txt
 backend/linguamate.db
 backend/linguamate.db-shm
 backend/linguamate.db-wal
+backend/linguamate_fallback.db
+backend/linguamate_fallback.db-shm
+backend/linguamate_fallback.db-wal
+.vscode/
+.vercel/

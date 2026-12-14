@@ -12,7 +12,7 @@ from app.config import get_settings
 from app.database import engine, Base
 import app.models  # Ensures all ORM models are registered
 from app.routers import auth, conversations, tasks, progress, activities
-from app.routers import pronunciation, flashcards, exchange, tests, insights
+from app.routers import pronunciation, flashcards, exchange, tests, insights, exam
 
 logger = logging.getLogger("linguamate")
 settings = get_settings()
@@ -41,6 +41,9 @@ def _ensure_schema(conn):
             "next_review_at": "TIMESTAMP WITH TIME ZONE",
             "interval": "INTEGER DEFAULT 1",
             "ease_factor": "DOUBLE PRECISION DEFAULT 2.5",
+        },
+        "test_results": {
+            "exam_session_id": "VARCHAR(36)",
         },
     }
 
@@ -139,6 +142,7 @@ app.include_router(flashcards.router)
 app.include_router(exchange.router)
 app.include_router(tests.router)
 app.include_router(insights.router)
+app.include_router(exam.router)
 
 
 # ─── Health Check ────────────────────────────────────────────────────────────

@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
 
     # Auth
-    secret_key: str = "linguamate-secret-key-super-secure-change-in-prod-12345"
+    secret_key: str = "CHANGE-ME-IN-PRODUCTION"  # Override via SECRET_KEY env var
     access_token_expire_minutes: int = 1440
     refresh_token_expire_days: int = 7
     algorithm: str = "HS256"
@@ -22,11 +22,11 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     groq_api_key: str = ""
     gemini_api_key: str = ""
-    openai_model: str = "llama-3.3-70b-versatile"  # Default model for Groq
+    openai_model: str = "llama-3.3-70b-versatile"  # Overridden by ai_service based on provider
 
     # App
     app_name: str = "LinguaMate AI"
-    debug: bool = True
+    debug: bool = False  # Set DEBUG=true in .env for local development
     frontend_url: str = "http://localhost:5173"
 
     class Config:

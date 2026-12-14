@@ -382,6 +382,37 @@ class ApiService {
   async getHistoricalInsights() {
     return this.request('/insights/history');
   }
+
+  // ── Mock Exam ─────────────────────────────────────────────
+  async startExam(testType = 'ielts') {
+    return this.request(`/exam/start?test_type=${testType}`, { method: 'POST' });
+  }
+
+  async submitExamPart(sessionId, audioBlob, part, promptUsed) {
+    const formData = new FormData();
+    formData.append('audio', audioBlob, 'exam.webm');
+    formData.append('part', part);
+    formData.append('prompt_used', promptUsed);
+    const response = await fetch(`${API_BASE}/exam/${sessionId}/submit-part`, {
+      method: 'POST',
+      headers: { ...(this.token && { Authorization: `Bearer ${this.token}` }) },
+      body: formData,
+    });
+    if (!response.ok) { const e = await response.json().catch(()=>({detail:'Submission failed'})); throw new Error(e.detail); }
+    return response.json();
+  }
+
+  async completeExam(sessionId) {
+    return this.request(`/exam/${sessionId}/complete`, { method: 'POST' });
+  }
+
+  async getExamScorecard(sessionId) {
+    return this.request(`/exam/${sessionId}`);
+  }
+
+  async getExamHistory() {
+    return this.request('/exam/history/list');
+  }
 }
 
 const api = new ApiService();

@@ -7,6 +7,7 @@ from app.models.task import DailyTask
 from app.models.vocabulary import VocabularyProgress
 from app.models.flashcard import FlashcardDeck, Flashcard
 from app.models.test_result import TestResult
+from app.models.exam_session import ExamSession
 
 __all__ = [
     "User",
@@ -18,4 +19,6 @@ __all__ = [
     "FlashcardDeck",
     "Flashcard",
     "TestResult",
+    "ExamSession",
 ]
+

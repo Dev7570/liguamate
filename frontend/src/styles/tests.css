@@ -82,3 +82,90 @@
 .ts-history-score { font-size: 1.8rem; font-weight: 900; flex-shrink: 0; }
 .ts-history-date { font-size: 0.75rem; color: var(--text-secondary); flex-shrink: 0; }
 .ts-history-prompt { font-size: 0.8rem; color: var(--text-secondary); flex: 1; font-style: italic; }
+
+/* Mock Exam Banner Callout */
+.ts-mock-exam-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.16) 0%, rgba(59, 130, 246, 0.12) 100%);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 18px;
+  padding: 22px 24px;
+  margin-bottom: 24px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.ts-mock-exam-banner:hover {
+  border-color: rgba(139, 92, 246, 0.6);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(124, 58, 237, 0.25);
+}
+
+.ts-mock-banner-left {
+  flex: 1;
+}
+
+.ts-mock-badge {
+  display: inline-block;
+  background: linear-gradient(135deg, #7c3aed, #3b82f6);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-bottom: 8px;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.4);
+}
+
+.ts-mock-banner-left h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0 0 6px 0;
+  color: #fff;
+}
+
+.ts-mock-banner-left p {
+  font-size: 0.88rem;
+  color: var(--text-secondary, #94a3b8);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.ts-mock-banner-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #7c3aed, #3b82f6);
+  color: #fff;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.35);
+}
+
+.ts-mock-banner-btn:hover {
+  transform: scale(1.04);
+  box-shadow: 0 6px 20px rgba(124, 58, 237, 0.5);
+}
+
+@media (max-width: 680px) {
+  .ts-mock-exam-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .ts-mock-banner-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+

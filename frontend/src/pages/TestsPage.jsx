@@ -165,6 +165,18 @@ export default function TestsPage() {
           </div>
         ) : (
           <>
+            {/* Full Mock Exam Banner */}
+            <div className="ts-mock-exam-banner" onClick={() => navigate('/mock-exam')}>
+              <div className="ts-mock-banner-left">
+                <div className="ts-mock-badge">✨ NEW • FULL EXAM SIMULATION</div>
+                <h3>Full Mock Speaking Exam & CEFR Diagnostic</h3>
+                <p>Simulate an authentic end-to-end exam across all parts, get an official CEFR diagnostic band, skill radar, and personalized 2-week study plan.</p>
+              </div>
+              <button className="ts-mock-banner-btn" onClick={(e) => { e.stopPropagation(); navigate('/mock-exam'); }}>
+                <span>🎓</span> Start Full Exam →
+              </button>
+            </div>
+
             {/* Test Type Switcher */}
             <div className="ts-type-selector">
               {Object.entries(TEST_CONFIG).map(([type, c]) => (

@@ -335,13 +335,22 @@ async def generate_reply_stream(
 
 async def transcribe_audio(file_bytes: bytes, filename: str = "audio.webm") -> str:
     """
-    Transcribe audio bytes to text using Groq Whisper (free) or OpenAI Whisper.
+    Transcribe audio bytes to text using Groq Whisper, OpenAI Whisper, or Gemini multimodal audio.
     Returns the transcribed text string.
     """
+    import base64
     import io
+    import os
+    import httpx
 
     groq_key = settings.groq_api_key or (settings.openai_api_key if settings.openai_api_key.startswith("gsk_") else None)
-    openai_key = settings.openai_api_key if (settings.openai_api_key and not settings.openai_api_key.startswith("sk-your-openai") and not settings.openai_api_key.startswith("gsk_") and not settings.openai_api_key.startswith("AIzaSy")) else None
+    openai_key = settings.openai_api_key if (
+        settings.openai_api_key
+        and not settings.openai_api_key.startswith("sk-your")
+        and not settings.openai_api_key.startswith("gsk_")
+        and not settings.openai_api_key.startswith("AIzaSy")
+    ) else None
+    gemini_key = settings.gemini_api_key or (settings.openai_api_key if settings.openai_api_key.startswith("AIzaSy") else None)
 
     if groq_key:
         transcribe_client = AsyncOpenAI(
@@ -352,9 +361,48 @@ async def transcribe_audio(file_bytes: bytes, filename: str = "audio.webm") -> s
     elif openai_key:
         transcribe_client = AsyncOpenAI(api_key=openai_key)
         whisper_model = "whisper-1"
+    elif gemini_key:
+        ext = os.path.splitext(filename or "")[1].lower()
+        mime_map = {
+            ".webm": "audio/webm",
+            ".mp3": "audio/mp3",
+            ".wav": "audio/wav",
+            ".ogg": "audio/ogg",
+            ".m4a": "audio/mp4",
+            ".mp4": "audio/mp4",
+        }
+        mime_type = mime_map.get(ext, "audio/webm")
+        audio_b64 = base64.b64encode(file_bytes).decode("ascii")
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as http_client:
+                resp = await http_client.post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+                    headers={"x-goog-api-key": gemini_key},
+                    json={
+                        "contents": [{
+                            "parts": [
+                                {
+                                    "text": (
+                                        "Listen to this audio and transcribe ONLY the exact spoken words verbatim. "
+                                        "Do not include timestamps, sound descriptions, or commentary. "
+                                        "If there is no intelligible human speech (e.g. silence or noise only), output exactly: [NO_SPEECH]"
+                                    )
+                                },
+                                {"inline_data": {"mime_type": mime_type, "data": audio_b64}},
+                            ]
+                        }],
+                        "generationConfig": {"temperature": 0.0},
+                    },
+                )
+            resp.raise_for_status()
+            data = resp.json()
+            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+            transcript = "".join(p.get("text", "") for p in parts).strip()
+            return "" if transcript == "[NO_SPEECH]" else transcript
+        except Exception as e:
+            raise Exception(f"Voice transcription service error (gemini): {str(e)}")
     else:
-        transcribe_client, _ = get_ai_client_and_model()
-        whisper_model = "whisper-large-v3-turbo" if settings.groq_api_key else "whisper-1"
+        raise Exception("Voice transcription requires GROQ_API_KEY, OPENAI_API_KEY, or GEMINI_API_KEY in backend/.env")
 
     audio_file = io.BytesIO(file_bytes)
     audio_file.name = filename

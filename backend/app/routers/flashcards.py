@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database import get_db
+from app.database import get_db, ensure_utc
 from app.models.user import User
 from app.models.flashcard import FlashcardDeck, Flashcard
 from app.models.vocabulary import VocabularyProgress
@@ -66,7 +66,10 @@ async def get_decks(current_user: User = Depends(get_current_user), db: AsyncSes
         "language": d.language,
         "description": d.description,
         "card_count": len(d.cards),
-        "due_count": sum(1 for c in d.cards if c.next_review_at <= datetime.now(timezone.utc)),
+        "due_count": sum(
+            1 for c in d.cards
+            if c.next_review_at and ensure_utc(c.next_review_at) <= datetime.now(timezone.utc)
+        ),
         "mastered_count": sum(1 for c in d.cards if c.is_mastered),
         "created_at": str(d.created_at),
     } for d in decks]
@@ -103,7 +106,8 @@ async def get_cards(deck_id: str, current_user: User = Depends(get_current_user)
         "id": c.id, "front": c.front, "back": c.back, "phonetic": c.phonetic,
         "example": c.example, "times_reviewed": c.times_reviewed,
         "next_review_at": str(c.next_review_at), "interval": c.interval,
-        "is_mastered": c.is_mastered, "is_due": c.next_review_at <= datetime.now(timezone.utc),
+        "is_mastered": c.is_mastered,
+        "is_due": bool(c.next_review_at and ensure_utc(c.next_review_at) <= datetime.now(timezone.utc)),
     } for c in deck.cards]
 
 
@@ -160,7 +164,8 @@ async def import_from_vocab(
     words = vocab_result.scalars().all()
 
     for w in words:
-        card = Flashcard(deck_id=deck.id, front=w.word, back=w.meaning or f"(tracked word — {w.mastery_level} level)", example=None)
+        meaning = getattr(w, "meaning", None)
+        card = Flashcard(deck_id=deck.id, front=w.word, back=meaning or f"(tracked word — {w.mastery_level} level)", example=None)
         db.add(card)
 
     await db.commit()

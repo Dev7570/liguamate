@@ -3,21 +3,46 @@
  * Routes, auth protection, and layout
  */
 
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+
+// Eager imports — first pages users see (no loading delay)
+import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
-import ChatPage from './pages/ChatPage';
-import DashboardPage from './pages/DashboardPage';
-import TasksPage from './pages/TasksPage';
-import ActivitiesPage from './pages/ActivitiesPage';
-import LandingPage from './pages/LandingPage';
-import PronunciationPage from './pages/PronunciationPage';
-import FlashcardsPage from './pages/FlashcardsPage';
-import ExchangePage from './pages/ExchangePage';
-import TestsPage from './pages/TestsPage';
-import InsightsPage from './pages/InsightsPage';
+
+// Lazy imports — code-split heavy pages for smaller initial bundle
+const ChatPage = lazy(() => import('./pages/ChatPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const TasksPage = lazy(() => import('./pages/TasksPage'));
+const ActivitiesPage = lazy(() => import('./pages/ActivitiesPage'));
+const PronunciationPage = lazy(() => import('./pages/PronunciationPage'));
+const FlashcardsPage = lazy(() => import('./pages/FlashcardsPage'));
+const ExchangePage = lazy(() => import('./pages/ExchangePage'));
+const TestsPage = lazy(() => import('./pages/TestsPage'));
+const MockExamPage = lazy(() => import('./pages/MockExamPage'));
+const InsightsPage = lazy(() => import('./pages/InsightsPage'));
+
 import './index.css';
+
+function PageLoader() {
+  return (
+    <div
+      style={{
+        height: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexDirection: 'column',
+        gap: '16px',
+      }}
+    >
+      <div style={{ fontSize: '3rem', animation: 'float 3s ease-in-out infinite' }}>🌟</div>
+      <p style={{ color: 'var(--text-secondary)' }}>Loading...</p>
+    </div>
+  );
+}
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
@@ -109,6 +134,8 @@ function AppRoutes() {
       <Route path="/flashcards" element={<ProtectedRoute><FlashcardsPage /></ProtectedRoute>} />
       <Route path="/exchange" element={<ProtectedRoute><ExchangePage /></ProtectedRoute>} />
       <Route path="/tests" element={<ProtectedRoute><TestsPage /></ProtectedRoute>} />
+      <Route path="/mock-exam" element={<ProtectedRoute><MockExamPage /></ProtectedRoute>} />
+      <Route path="/tests/exam" element={<ProtectedRoute><MockExamPage /></ProtectedRoute>} />
       <Route path="/insights" element={<ProtectedRoute><InsightsPage /></ProtectedRoute>} />
 
       {/* Default */}
@@ -121,7 +148,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppRoutes />
+        <Suspense fallback={<PageLoader />}>
+          <AppRoutes />
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   );

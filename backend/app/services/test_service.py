@@ -130,3 +130,151 @@ def get_prompts_for_test(test_type: str, part: str) -> list[str]:
     else:
         prompts = TOEFL_PROMPTS.get(part.lower(), TOEFL_PROMPTS["task1"])
     return random.sample(prompts, min(3, len(prompts)))
+
+
+# ─── CEFR Mapping ────────────────────────────────────────────────────────────
+
+IELTS_CEFR_MAP = [
+    # (min_band, max_band, cefr_level, label)
+    (0.0, 2.0, "A1", "Beginner"),
+    (2.5, 3.5, "A2", "Elementary"),
+    (4.0, 5.0, "B1", "Intermediate"),
+    (5.5, 6.5, "B2", "Upper Intermediate"),
+    (7.0, 8.0, "C1", "Advanced"),
+    (8.5, 9.0, "C2", "Proficient"),
+]
+
+TOEFL_CEFR_MAP = [
+    (0, 8, "A1", "Beginner"),
+    (9, 13, "A2", "Elementary"),
+    (14, 17, "B1", "Intermediate"),
+    (18, 23, "B2", "Upper Intermediate"),
+    (24, 28, "C1", "Advanced"),
+    (29, 30, "C2", "Proficient"),
+]
+
+CEFR_DESCRIPTIONS = {
+    "A1": "You can understand and use familiar everyday expressions and very basic phrases.",
+    "A2": "You can communicate in simple and routine tasks requiring direct exchange of information.",
+    "B1": "You can deal with most situations likely to arise while travelling. You can produce simple connected text.",
+    "B2": "You can interact with a degree of fluency and spontaneity that makes regular interaction with native speakers possible.",
+    "C1": "You can express ideas fluently and spontaneously without much obvious searching for expressions.",
+    "C2": "You can express yourself spontaneously, very fluently and precisely, differentiating finer shades of meaning.",
+}
+
+
+def map_to_cefr(test_type: str, score: float) -> dict:
+    """Map a test score to CEFR level with description."""
+    mapping = IELTS_CEFR_MAP if test_type.lower() == "ielts" else TOEFL_CEFR_MAP
+
+    cefr_level = "B1"
+    cefr_label = "Intermediate"
+
+    for min_s, max_s, level, label in mapping:
+        if min_s <= score <= max_s:
+            cefr_level = level
+            cefr_label = label
+            break
+    else:
+        # If score exceeds all ranges, use highest
+        if score > mapping[-1][1]:
+            cefr_level = mapping[-1][2]
+            cefr_label = mapping[-1][3]
+
+    return {
+        "level": cefr_level,
+        "label": cefr_label,
+        "description": CEFR_DESCRIPTIONS.get(cefr_level, ""),
+    }
+
+
+# ─── Exam Scorecard Generation ───────────────────────────────────────────────
+
+EXAM_PARTS_CONFIG = {
+    "ielts": ["part1", "part2", "part3"],
+    "toefl": ["task1", "task2"],
+}
+
+
+async def generate_exam_scorecard(
+    test_type: str,
+    part_scores: list[dict],
+    overall_band: float,
+    cefr_info: dict,
+) -> dict:
+    """Generate aggregated feedback and a personalized study plan using the LLM."""
+    client, model = get_ai_client_and_model()
+
+    is_ielts = test_type.lower() == "ielts"
+    scale = "0.0–9.0" if is_ielts else "0–30"
+
+    # Build part summaries for the LLM
+    parts_summary = ""
+    for ps in part_scores:
+        parts_summary += f"\n{ps['part'].upper()}: Band={ps['band_score']}, Fluency={ps['fluency']}, Lexical={ps['lexical']}, Grammar={ps['grammar']}, Pronunciation={ps['pronunciation']}"
+        if ps.get("strengths"):
+            parts_summary += f"\n  Strengths: {ps['strengths']}"
+        if ps.get("improvements"):
+            parts_summary += f"\n  Improvements: {ps['improvements']}"
+
+    system = f"""You are a certified {test_type.upper()} examiner and language learning coach. 
+Analyze the complete exam results and provide actionable guidance. Return only valid JSON."""
+
+    user_msg = f"""Complete {test_type.upper()} Mock Exam Results (scale {scale}):
+Overall Band Score: {overall_band}
+CEFR Level: {cefr_info['level']} ({cefr_info['label']})
+
+Per-part scores:{parts_summary}
+
+Return ONLY this JSON (no markdown):
+{{
+  "aggregated_feedback": "<4-5 sentence comprehensive assessment of overall speaking ability, highlighting patterns across all parts>",
+  "top_strengths": ["<strength 1>", "<strength 2>", "<strength 3>"],
+  "top_weaknesses": ["<weakness 1>", "<weakness 2>", "<weakness 3>"],
+  "study_plan": [
+    {{"week": 1, "focus": "<main focus area>", "activities": ["<activity 1>", "<activity 2>", "<activity 3>"]}},
+    {{"week": 2, "focus": "<main focus area>", "activities": ["<activity 1>", "<activity 2>", "<activity 3>"]}}
+  ],
+  "next_target_band": <realistic next target score as float>,
+  "next_target_cefr": "<realistic next CEFR level>"
+}}"""
+
+    try:
+        response = await client.chat.completions.create(
+            model=model,
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": user_msg},
+            ],
+            temperature=0.3,
+            max_tokens=800,
+        )
+        content = response.choices[0].message.content.strip()
+        # Clean markdown fences if present
+        if content.startswith("`"):
+            content = content.split("`")[1]
+            if content.startswith("json"):
+                content = content[4:]
+        return json.loads(content)
+    except (json.JSONDecodeError, Exception):
+        # Fallback
+        return {
+            "aggregated_feedback": f"You completed the full {test_type.upper()} mock exam with an overall score of {overall_band}. Keep practicing to improve your weaker areas.",
+            "top_strengths": ["Completed full exam", "Good attempt across all parts"],
+            "top_weaknesses": ["Review grammar structures", "Expand vocabulary range"],
+            "study_plan": [
+                {"week": 1, "focus": "Fluency & Confidence", "activities": [
+                    "Practice speaking for 2 minutes on random topics daily",
+                    "Record yourself and listen back for filler words",
+                    "Read English articles aloud for 15 minutes",
+                ]},
+                {"week": 2, "focus": "Vocabulary & Grammar", "activities": [
+                    "Learn 10 new collocations per day",
+                    "Practice using complex sentence structures",
+                    "Take another mock test to measure improvement",
+                ]},
+            ],
+            "next_target_band": min(overall_band + 0.5, 9.0 if is_ielts else 30.0),
+            "next_target_cefr": cefr_info["level"],
+        }
+

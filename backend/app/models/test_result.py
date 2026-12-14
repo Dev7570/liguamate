@@ -22,4 +22,8 @@ class TestResult(Base):
     transcript: Mapped[str | None] = mapped_column(Text, nullable=True)
     feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
     prompt_used: Mapped[str | None] = mapped_column(Text, nullable=True)
+    exam_session_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("exam_sessions.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    # Relationships
+    exam_session = relationship("ExamSession", back_populates="test_results")

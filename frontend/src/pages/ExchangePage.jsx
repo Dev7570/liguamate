@@ -33,6 +33,12 @@ export default function ExchangePage() {
   const typingTimerRef = useRef(null);
   const pollRef = useRef(null);
   const waitTimerRef = useRef(null);
+  const statusRef = useRef('idle');
+
+  const updateStatus = (nextStatus) => {
+    statusRef.current = nextStatus;
+    setStatus(nextStatus);
+  };
 
   const language = user?.target_language || 'English';
   const token = localStorage.getItem('linguamate_token');
@@ -52,7 +58,7 @@ export default function ExchangePage() {
   }, [messages]);
 
   const joinPool = async () => {
-    setStatus('waiting');
+    updateStatus('waiting');
     setWaitTime(0);
     dotsRef.current = setInterval(() => setDots(d => d >= 3 ? 1 : d+1), 500);
     waitTimerRef.current = setInterval(() => setWaitTime(t => t+1), 1000);
@@ -77,7 +83,7 @@ export default function ExchangePage() {
           } catch {}
         }, 2000);
       }
-    } catch (e) { setStatus('idle'); alert(e.message||'Failed to join pool'); }
+    } catch (e) { updateStatus('idle'); alert(e.message||'Failed to join pool'); }
   };
 
   // Auto-fallback to AI after timeout
@@ -97,7 +103,7 @@ export default function ExchangePage() {
         await connectToSession(data.session_id, data.partner, true);
       }
     } catch (e) {
-      setStatus('idle');
+      updateStatus('idle');
     }
   };
 
@@ -107,7 +113,7 @@ export default function ExchangePage() {
     const s = partnerInfo || (await api.getExchangeStatus());
     const p = s.partner || s;
     setPartner(p);
-    setStatus('chatting');
+    updateStatus('chatting');
     const partnerLabel = aiSession ? `${p.name || 'AI Partner'} (AI)` : (p.name || 'a partner');
     setMessages([{ type:'system', content:`You matched with ${partnerLabel}! Start chatting in ${language}. 🌟` }]);
     timerRef.current = setInterval(() => setSessionTime(t => t+1), 1000);
@@ -117,11 +123,11 @@ export default function ExchangePage() {
       const data = JSON.parse(e.data);
       if (data.type === 'message') setMessages(prev => [...prev, { type:'partner', content:data.content, sender:data.sender_name }]);
       else if (data.type === 'typing') setIsTyping(data.is_typing);
-      else if (data.type === 'partner_left') { setStatus('ended'); setMessages(prev => [...prev, { type:'system', content:'Your partner left the session.' }]); clearInterval(timerRef.current); }
+      else if (data.type === 'partner_left') { updateStatus('ended'); setMessages(prev => [...prev, { type:'system', content:'Your partner left the session.' }]); clearInterval(timerRef.current); }
       else if (data.type === 'partner_connected') setMessages(prev => [...prev, { type:'system', content:`${data.partner_name} connected!` }]);
     };
-    ws.onerror = () => { setStatus('ended'); setMessages(prev => [...prev, { type:'system', content:'Connection error. Session ended.' }]); };
-    ws.onclose = () => { if (status === 'chatting') setStatus('ended'); };
+    ws.onerror = () => { updateStatus('ended'); setMessages(prev => [...prev, { type:'system', content:'Connection error. Session ended.' }]); };
+    ws.onclose = () => { if (statusRef.current === 'chatting') updateStatus('ended'); };
     wsRef.current = ws;
   };
 
@@ -147,7 +153,7 @@ export default function ExchangePage() {
     clearInterval(waitTimerRef.current);
     wsRef.current?.close();
     try { await api.leaveExchange(); } catch {}
-    setStatus('ended');
+    updateStatus('ended');
   };
 
   const formatTime = s => `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`;
@@ -203,7 +209,7 @@ export default function ExchangePage() {
             </div>
             <div className="ex-btn-group">
               <button className="ex-ai-btn-sm" onClick={matchWithAi}>🤖 Match with AI now</button>
-              <button className="ex-cancel-btn" onClick={() => { clearInterval(pollRef.current); clearInterval(dotsRef.current); clearInterval(waitTimerRef.current); api.leaveExchange().catch(()=>{}); setStatus('idle'); }}>Cancel</button>
+              <button className="ex-cancel-btn" onClick={() => { clearInterval(pollRef.current); clearInterval(dotsRef.current); clearInterval(waitTimerRef.current); api.leaveExchange().catch(()=>{}); updateStatus('idle'); }}>Cancel</button>
             </div>
           </div>
         )}
@@ -249,7 +255,7 @@ export default function ExchangePage() {
             {status === 'ended' && (
               <div className="ex-ended-bar">
                 <p>Session ended — great practice! 🌟</p>
-                <button className="ex-join-btn" onClick={() => { setStatus('idle'); setMessages([]); setSessionTime(0); setIsAi(false); }}>Find Another Partner</button>
+                <button className="ex-join-btn" onClick={() => { updateStatus('idle'); setMessages([]); setSessionTime(0); setIsAi(false); }}>Find Another Partner</button>
               </div>
             )}
           </div>

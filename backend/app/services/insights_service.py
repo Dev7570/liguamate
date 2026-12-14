@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 
+from app.database import ensure_utc
 from app.models.conversation import Conversation, Message
 from app.models.vocabulary import VocabularyProgress
 
@@ -378,8 +379,14 @@ async def compute_historical_insights(
     # --- Weekly summary ---
     now = datetime.now(timezone.utc)
     week_ago = now - timedelta(days=7)
-    this_week_convs = [c for c in conversations if c.started_at and c.started_at >= week_ago]
-    this_week_msgs = [m for m in user_msgs if m.created_at and m.created_at >= week_ago]
+    this_week_convs = [
+        c for c in conversations
+        if c.started_at and ensure_utc(c.started_at) >= week_ago
+    ]
+    this_week_msgs = [
+        m for m in user_msgs
+        if m.created_at and ensure_utc(m.created_at) >= week_ago
+    ]
 
     weekly_summary = {
         "conversations_this_week": len(this_week_convs),
