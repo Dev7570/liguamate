@@ -56,9 +56,9 @@ export default function Login({ initialMode = 'login' }) {
       };
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#0B1120] font-sans text-white">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#0B1120] font-sans text-white">
       {/* ─── Sticky Glass Top Navigation ─────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B1120]/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B1120]/95 backdrop-blur-sm">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <button
             type="button"
@@ -117,7 +117,7 @@ export default function Login({ initialMode = 'login' }) {
           <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-10">
             {/* Left Column: Hero Copy + Live Interactive AI Language Tutor */}
             <div className="space-y-6 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#38BDF8]/30 bg-[#0F172A]/70 px-3.5 py-1.5 text-xs font-medium text-[#7DD3FC] backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#38BDF8]/30 bg-[#0F172A]/85 px-3.5 py-1.5 text-xs font-medium text-[#7DD3FC]">
                 <Sparkles className="h-3.5 w-3.5 text-[#06B6D4]" aria-hidden="true" />
                 AI-Powered Language Learning
               </div>
@@ -147,7 +147,7 @@ export default function Login({ initialMode = 'login' }) {
                 <button
                   type="button"
                   onClick={() => scrollToSection('how-it-works')}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/10"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
                 >
                   <PlayCircle className="h-4 w-4 text-[#38BDF8]" aria-hidden="true" />
                   How It Works

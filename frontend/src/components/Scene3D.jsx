@@ -121,7 +121,8 @@ function ParticleOrbitRing({ count, radius, thickness, tilt, speed, reverse, red
 
   useFrame((_, delta) => {
     if (reducedMotion || !ringRef.current) return;
-    ringRef.current.rotation.y += delta * speed * (reverse ? -1 : 1);
+    const safeDelta = Math.min(delta, 0.05);
+    ringRef.current.rotation.y += safeDelta * speed * (reverse ? -1 : 1);
   });
 
   return (
@@ -155,6 +156,7 @@ function LanguageGlobe({ isMobile, reducedMotion }) {
   const globeGroupRef = useRef(null);
   const wireframeRef = useRef(null);
   const innerShellRef = useRef(null);
+  const timeRef = useRef(0);
 
   const basePosition = useMemo(
     () => (isMobile ? [0, 1.35, -1.6] : [-2.05, 0.05, 0]),
@@ -162,23 +164,25 @@ function LanguageGlobe({ isMobile, reducedMotion }) {
   );
   const scale = isMobile ? 0.62 : 1.0;
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (!globeGroupRef.current) return;
     if (reducedMotion) {
       globeGroupRef.current.position.set(basePosition[0], basePosition[1], basePosition[2]);
       return;
     }
-    const elapsed = state.clock.getElapsedTime();
+    const safeDelta = Math.min(delta, 0.05);
+    timeRef.current += safeDelta;
+    const elapsed = timeRef.current;
     globeGroupRef.current.position.x = basePosition[0] + Math.sin(elapsed * 0.35) * 0.08;
     globeGroupRef.current.position.y = basePosition[1] + Math.sin(elapsed * 0.65) * 0.16;
     globeGroupRef.current.position.z = basePosition[2];
 
     if (wireframeRef.current) {
-      wireframeRef.current.rotation.y += delta * 0.16;
+      wireframeRef.current.rotation.y += safeDelta * 0.16;
       wireframeRef.current.rotation.x = Math.sin(elapsed * 0.25) * 0.12;
     }
     if (innerShellRef.current) {
-      innerShellRef.current.rotation.y -= delta * 0.08;
+      innerShellRef.current.rotation.y -= safeDelta * 0.08;
     }
   });
 
@@ -186,42 +190,40 @@ function LanguageGlobe({ isMobile, reducedMotion }) {
     <group ref={globeGroupRef} position={basePosition} scale={scale}>
       {/* Soft inner core glow */}
       <mesh>
-        <sphereGeometry args={[0.62, 24, 24]} />
+        <sphereGeometry args={[0.62, 18, 18]} />
         <meshBasicMaterial color={PALETTE.cyan} transparent opacity={0.18} />
       </mesh>
 
       {/* Translucent glass sphere */}
       <mesh ref={innerShellRef}>
-        <sphereGeometry args={[1.18, 40, 40]} />
-        <meshPhysicalMaterial
+        <sphereGeometry args={[1.18, 28, 28]} />
+        <meshStandardMaterial
           color="#162B5C"
           emissive={PALETTE.blue}
-          emissiveIntensity={0.22}
+          emissiveIntensity={0.28}
           transparent
-          opacity={0.38}
-          roughness={0.15}
-          metalness={0.2}
-          clearcoat={0.85}
-          clearcoatRoughness={0.15}
+          opacity={0.42}
+          roughness={0.2}
+          metalness={0.3}
         />
       </mesh>
 
       {/* Outer language/world wireframe mesh */}
       <group ref={wireframeRef}>
         <mesh>
-          <icosahedronGeometry args={[1.28, 3]} />
+          <icosahedronGeometry args={[1.28, 2]} />
           <meshStandardMaterial
             color={PALETTE.cyan}
             emissive={PALETTE.blue}
             emissiveIntensity={1.1}
             wireframe
             transparent
-            opacity={0.6}
+            opacity={0.62}
             toneMapped={false}
           />
         </mesh>
         <mesh>
-          <sphereGeometry args={[1.23, 22, 14]} />
+          <sphereGeometry args={[1.23, 18, 12]} />
           <meshBasicMaterial
             color={PALETTE.cyan}
             wireframe
@@ -279,15 +281,17 @@ function createSpeechBubbleGeometry() {
     bevelEnabled: true,
     bevelThickness: 0.012,
     bevelSize: 0.012,
-    bevelSegments: 2,
-    curveSegments: 5,
+    bevelSegments: 1,
+    curveSegments: 3,
   });
   geo.center();
   return geo;
 }
 
 function SpeechBubbleField({ count, reducedMotion }) {
-  const groupRef = useRef(null);
+  const instancedRef = useRef(null);
+  const timeRef = useRef(0);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
   const bubbleGeometry = useMemo(() => createSpeechBubbleGeometry(), []);
 
   const bubbles = useMemo(() => {
@@ -300,12 +304,11 @@ function SpeechBubbleField({ count, reducedMotion }) {
           (seededRandom(i * 7 + 12) - 0.5) * 7.8,
           -4.5 + seededRandom(i * 7 + 13) * 5.0,
         ],
-        rotSpeed: (seededRandom(i * 7 + 14) - 0.5) * 0.3,
         floatSpeed: 0.35 + seededRandom(i * 7 + 15) * 0.45,
         floatAmp: 0.14 + seededRandom(i * 7 + 16) * 0.24,
         phase: seededRandom(i * 7 + 17) * Math.PI * 2,
         scale: 0.52 + seededRandom(i * 7 + 18) * 0.68,
-        color: paletteColors[i % paletteColors.length],
+        color: new THREE.Color(paletteColors[i % paletteColors.length]),
       });
     }
     return items;
@@ -313,47 +316,64 @@ function SpeechBubbleField({ count, reducedMotion }) {
 
   useEffect(() => () => bubbleGeometry.dispose(), [bubbleGeometry]);
 
-  useFrame((state) => {
-    if (reducedMotion || !groupRef.current) return;
-    const elapsed = state.clock.getElapsedTime();
-    const children = groupRef.current.children;
-    for (let i = 0; i < children.length; i++) {
-      const child = children[i];
+  useEffect(() => {
+    const mesh = instancedRef.current;
+    if (!mesh) return;
+    for (let i = 0; i < bubbles.length; i++) {
       const cfg = bubbles[i];
-      if (!cfg) continue;
-      child.position.y = cfg.basePos[1] + Math.sin(elapsed * cfg.floatSpeed + cfg.phase) * cfg.floatAmp;
-      child.position.x = cfg.basePos[0] + Math.cos(elapsed * cfg.floatSpeed * 0.7 + cfg.phase) * (cfg.floatAmp * 0.6);
-      child.rotation.y = Math.sin(elapsed * 0.3 + cfg.phase) * 0.45;
-      child.rotation.z = Math.cos(elapsed * 0.25 + cfg.phase) * 0.16;
+      dummy.position.set(cfg.basePos[0], cfg.basePos[1], cfg.basePos[2]);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(cfg.scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, cfg.color);
     }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [bubbles, dummy]);
+
+  useFrame((_, delta) => {
+    const mesh = instancedRef.current;
+    if (reducedMotion || !mesh) return;
+    timeRef.current += Math.min(delta, 0.05);
+    const elapsed = timeRef.current;
+    for (let i = 0; i < bubbles.length; i++) {
+      const cfg = bubbles[i];
+      dummy.position.set(
+        cfg.basePos[0] + Math.cos(elapsed * cfg.floatSpeed * 0.7 + cfg.phase) * (cfg.floatAmp * 0.6),
+        cfg.basePos[1] + Math.sin(elapsed * cfg.floatSpeed + cfg.phase) * cfg.floatAmp,
+        cfg.basePos[2]
+      );
+      dummy.rotation.set(
+        0,
+        Math.sin(elapsed * 0.3 + cfg.phase) * 0.45,
+        Math.cos(elapsed * 0.25 + cfg.phase) * 0.16
+      );
+      dummy.scale.setScalar(cfg.scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
   });
 
   return (
-    <group ref={groupRef}>
-      {bubbles.map((b, idx) => (
-        <mesh
-          key={idx}
-          geometry={bubbleGeometry}
-          position={b.basePos}
-          scale={b.scale}
-        >
-          <meshStandardMaterial
-            color={b.color}
-            emissive={b.color}
-            emissiveIntensity={0.75}
-            transparent
-            opacity={0.34}
-            roughness={0.2}
-            metalness={0.15}
-          />
-        </mesh>
-      ))}
-    </group>
+    <instancedMesh ref={instancedRef} args={[bubbleGeometry, null, count]}>
+      <meshStandardMaterial
+        color="#FFFFFF"
+        emissive={PALETTE.blue}
+        emissiveIntensity={0.45}
+        transparent
+        opacity={0.42}
+        roughness={0.25}
+        metalness={0.15}
+      />
+    </instancedMesh>
   );
 }
 
 function AmbientParticles({ count, reducedMotion }) {
   const pointsRef = useRef(null);
+  const timeRef = useRef(0);
 
   const geometry = useMemo(() => {
     const positions = new Float32Array(count * 3);
@@ -383,11 +403,12 @@ function AmbientParticles({ count, reducedMotion }) {
 
   useEffect(() => () => geometry.dispose(), [geometry]);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (reducedMotion || !pointsRef.current) return;
-    const elapsed = state.clock.getElapsedTime();
-    pointsRef.current.rotation.y += delta * 0.018;
-    pointsRef.current.position.y = Math.sin(elapsed * 0.25) * 0.14;
+    const safeDelta = Math.min(delta, 0.05);
+    timeRef.current += safeDelta;
+    pointsRef.current.rotation.y += safeDelta * 0.018;
+    pointsRef.current.position.y = Math.sin(timeRef.current * 0.25) * 0.14;
   });
 
   return (
@@ -407,6 +428,7 @@ function AmbientParticles({ count, reducedMotion }) {
 
 function GlowingOrbs({ reducedMotion }) {
   const groupRef = useRef(null);
+  const timeRef = useRef(0);
 
   const orbs = useMemo(
     () => [
@@ -418,9 +440,10 @@ function GlowingOrbs({ reducedMotion }) {
     []
   );
 
-  useFrame((state) => {
+  useFrame((_, delta) => {
     if (reducedMotion || !groupRef.current) return;
-    const elapsed = state.clock.getElapsedTime();
+    timeRef.current += Math.min(delta, 0.05);
+    const elapsed = timeRef.current;
     const children = groupRef.current.children;
     for (let i = 0; i < children.length; i++) {
       const cfg = orbs[i];
@@ -489,9 +512,30 @@ export default function Scene3D({ contained = false }) {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
+  const [inView, setInView] = useState(true);
+  const [isScrolling, setIsScrolling] = useState(false);
+  const containerRef = useRef(null);
   const pointerRef = useRef({ x: 0, y: 0 });
+  const inViewRef = useRef(true);
+  const scrollingRef = useRef(false);
 
   useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const visible = Boolean(entry?.isIntersecting);
+        inViewRef.current = visible;
+        setInView(visible);
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let scrollTimer = null;
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
     };
@@ -502,36 +546,55 @@ export default function Scene3D({ contained = false }) {
     };
 
     const handleMouseMove = (e) => {
-      if (mediaQuery.matches) return;
+      if (mediaQuery.matches || !inViewRef.current || scrollingRef.current) return;
       const nx = (e.clientX / window.innerWidth) * 2 - 1;
       const ny = -(e.clientY / window.innerHeight) * 2 + 1;
       pointerRef.current.x = nx;
       pointerRef.current.y = ny;
     };
 
+    const handleScroll = () => {
+      if (!inViewRef.current) return;
+      if (!scrollingRef.current) {
+        scrollingRef.current = true;
+        setIsScrolling(true);
+      }
+      if (scrollTimer) clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        scrollingRef.current = false;
+        setIsScrolling(false);
+      }, 140);
+    };
+
     window.addEventListener('resize', handleResize);
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
     mediaQuery.addEventListener('change', handleMotionChange);
 
     return () => {
+      if (scrollTimer) clearTimeout(scrollTimer);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('scroll', handleScroll);
       mediaQuery.removeEventListener('change', handleMotionChange);
     };
   }, []);
 
-  const particleCount = isMobile ? 105 : 225;
-  const bubbleCount = isMobile ? 12 : 28;
+  const particleCount = isMobile ? 90 : 180;
+  const bubbleCount = isMobile ? 10 : 22;
+  const activeLoop = !reducedMotion && inView && !isScrolling;
 
   return (
     <div
+      ref={containerRef}
       className={`${
         contained ? 'absolute' : 'fixed'
-      } inset-0 z-0 overflow-hidden bg-gradient-to-br from-[#0B1120] via-[#0E162D] to-[#111B3A]`}
+      } pointer-events-none inset-0 z-0 overflow-hidden bg-gradient-to-br from-[#0B1120] via-[#0E162D] to-[#111B3A]`}
       aria-hidden="true"
     >
       <Canvas
-        dpr={[1, 1.5]}
+        frameloop={activeLoop ? 'always' : 'demand'}
+        dpr={[1, 1.25]}
         camera={{ position: [0, 0, 6.2], fov: 46 }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
@@ -554,9 +617,10 @@ export default function Scene3D({ contained = false }) {
             <EffectComposer multisampling={0}>
               <Bloom
                 mipmapBlur
+                levels={3}
                 luminanceThreshold={0.85}
                 luminanceSmoothing={0.45}
-                intensity={0.85}
+                intensity={0.75}
               />
             </EffectComposer>
           </PostProcessingBoundary>

@@ -275,7 +275,7 @@ export default function LandingShowcase({ onOpenAuth, onScrollTo }) {
               return (
                 <div
                   key={step.num}
-                  className="relative rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                  className="relative rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm transition-shadow duration-200 hover:shadow-md"
                 >
                   <span className="absolute -top-3 left-6 inline-flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-r from-[#2563EB] to-[#06B6D4] text-xs font-bold text-white shadow">
                     {step.num}
@@ -313,7 +313,7 @@ export default function LandingShowcase({ onOpenAuth, onScrollTo }) {
               return (
                 <div
                   key={feat.title}
-                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300/80 hover:shadow-md"
+                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-blue-300/80 hover:shadow-md"
                 >
                   <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
                     <Icon className="h-5 w-5" aria-hidden="true" />
@@ -422,10 +422,10 @@ export default function LandingShowcase({ onOpenAuth, onScrollTo }) {
               return (
                 <div
                   key={persona.title}
-                  className={`group relative overflow-hidden rounded-2xl bg-gradient-to-br ${persona.gradient} p-7 text-white shadow-lg transition-transform duration-200 hover:-translate-y-0.5`}
+                  className={`group relative overflow-hidden rounded-2xl bg-gradient-to-br ${persona.gradient} p-7 text-white shadow-lg`}
                 >
                   <div className="flex items-center justify-between gap-4">
-                    <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 backdrop-blur-sm">
+                    <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
                       <Icon className="h-5 w-5 text-cyan-300" aria-hidden="true" />
                     </div>
                     <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-medium text-cyan-100">

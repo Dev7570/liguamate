@@ -304,7 +304,7 @@ export default function LiveTutorPreview({ onOpenAuth }) {
   return (
     <div
       id="live-tutor"
-      className="relative overflow-hidden rounded-2xl border border-white/20 bg-[#0F172A]/80 shadow-[0_20px_60px_-15px_rgba(37,99,235,0.4)] backdrop-blur-xl"
+      className="relative overflow-hidden rounded-2xl border border-white/20 bg-[#0F172A]/85 shadow-[0_20px_50px_-15px_rgba(37,99,235,0.35)] backdrop-blur-md"
     >
       {/* Top Bar (matches video widget header + interactive mode selector) */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.04] px-4 py-3">

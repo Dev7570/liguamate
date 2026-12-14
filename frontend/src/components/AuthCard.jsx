@@ -272,7 +272,7 @@ export default function AuthCard({ initialMode = 'login', modeRequest = null }) 
       <motion.section
         aria-label={isSignup ? 'Create LinguaMateAI account' : 'Sign in to LinguaMateAI'}
         {...cardMotion}
-        className="w-full max-w-[440px] rounded-2xl border border-white/20 bg-white/10 p-6 sm:p-8 text-white shadow-[0_0_60px_-15px_rgba(37,99,235,0.45),0_25px_50px_-12px_rgba(0,0,0,0.6)] backdrop-blur-xl"
+        className="w-full max-w-[440px] rounded-2xl border border-white/20 bg-[#0F172A]/80 p-6 sm:p-8 text-white shadow-[0_0_50px_-15px_rgba(37,99,235,0.4),0_25px_50px_-12px_rgba(0,0,0,0.6)] backdrop-blur-md"
       >
         {/* Brand Header */}
         <div className="mb-6 flex flex-col items-center text-center">
