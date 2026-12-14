@@ -1,7 +1,46 @@
 """LinguaMate AI - Configuration"""
 
-from pydantic_settings import BaseSettings
+import os
 from functools import lru_cache
+from pathlib import Path
+from pydantic_settings import BaseSettings
+
+_RENDER_SECRET_KEYS = (
+    "DATABASE_URL",
+    "SYNC_DATABASE_URL",
+    "REDIS_URL",
+    "SECRET_KEY",
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_SECRET",
+    "GOOGLE_REDIRECT_URI",
+    "GITHUB_CLIENT_ID",
+    "GITHUB_CLIENT_SECRET",
+    "GITHUB_REDIRECT_URI",
+    "OPENAI_API_KEY",
+    "GROQ_API_KEY",
+    "GEMINI_API_KEY",
+    "FRONTEND_URL",
+)
+
+
+def load_render_secret_files(secrets_dir: Path = Path("/etc/secrets")) -> None:
+    """Populate missing env vars from Render Secret Files (/etc/secrets/<KEY>)."""
+    if not secrets_dir.is_dir():
+        return
+    for key in _RENDER_SECRET_KEYS:
+        if os.environ.get(key):
+            continue
+        secret_path = secrets_dir / key
+        if not secret_path.is_file():
+            continue
+        raw = secret_path.read_text(encoding="utf-8", errors="ignore").strip()
+        if not raw:
+            continue
+        if raw.startswith(f"{key}="):
+            raw = raw.split("=", 1)[1].strip()
+        val = raw.strip('"').strip("'").strip()
+        if val:
+            os.environ[key] = val
 
 
 class Settings(BaseSettings):
@@ -45,4 +84,5 @@ class Settings(BaseSettings):
 
 @lru_cache()
 def get_settings() -> Settings:
+    load_render_secret_files()
     return Settings()

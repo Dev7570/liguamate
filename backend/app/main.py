@@ -191,6 +191,7 @@ async def debug_info():
         "has_gemini_key": bool(settings.gemini_api_key),
         "has_groq_key": bool(settings.groq_api_key),
         "has_openai_key": bool(settings.openai_api_key and settings.openai_api_key != "sk-your-openai-api-key-here"),
+        "has_google_oauth": bool(settings.google_client_id and settings.google_client_secret),
         "debug_mode": settings.debug,
         "frontend_url": settings.frontend_url,
         "using_fallback_sqlite": db_mod.is_sqlite and "fallback" in str(current_engine.url),
