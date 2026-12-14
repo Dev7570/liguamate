@@ -4,13 +4,15 @@
  */
 
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Eager imports — first pages users see (no loading delay)
 import Login from './pages/Login';
 import AuthCallback from './pages/AuthCallback';
 import LegalPage from './pages/LegalPage';
+import Scene3D from './components/Scene3D';
+import LinguaMateLogo from './components/LinguaMateLogo';
 
 // Lazy imports — code-split heavy pages for smaller initial bundle
 const ChatPage = lazy(() => import('./pages/ChatPage'));
@@ -38,7 +40,9 @@ function PageLoader() {
         gap: '16px',
       }}
     >
-      <div style={{ fontSize: '3rem', animation: 'float 3s ease-in-out infinite' }}>🌟</div>
+      <div style={{ animation: 'float 3s ease-in-out infinite' }}>
+        <LinguaMateLogo size={48} showTagline={false} />
+      </div>
       <p style={{ color: 'var(--text-secondary)' }}>Loading...</p>
     </div>
   );
@@ -59,13 +63,30 @@ function ProtectedRoute({ children }) {
           gap: '16px',
         }}
       >
-        <div style={{ fontSize: '3rem', animation: 'float 3s ease-in-out infinite' }}>🌟</div>
-        <p style={{ color: 'var(--text-secondary)' }}>Loading LinguaMate...</p>
+        <div style={{ animation: 'float 3s ease-in-out infinite' }}>
+          <LinguaMateLogo size={48} showTagline={false} />
+        </div>
+        <p style={{ color: 'var(--text-secondary)' }}>Loading LinguaMateAI...</p>
       </div>
     );
   }
 
   return isAuthenticated ? children : <Navigate to="/login" replace />;
+}
+
+function ProtectedLayout() {
+  return (
+    <ProtectedRoute>
+      <div className="relative min-h-screen w-full bg-[#0B1120]">
+        <Scene3D variant="ambient" />
+        <div className="relative z-10 min-h-screen">
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
+        </div>
+      </div>
+    </ProtectedRoute>
+  );
 }
 
 function PublicRoute({ children }) {
@@ -107,39 +128,20 @@ function AppRoutes() {
       <Route path="/privacy" element={<LegalPage type="privacy" />} />
       <Route path="/terms" element={<LegalPage type="terms" />} />
 
-      {/* Protected */}
-      <Route
-        path="/chat"
-        element={
-          <ProtectedRoute>
-            <ChatPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <DashboardPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/tasks"
-        element={
-          <ProtectedRoute>
-            <TasksPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route path="/activities" element={<ProtectedRoute><ActivitiesPage /></ProtectedRoute>} />
-      <Route path="/pronunciation" element={<ProtectedRoute><PronunciationPage /></ProtectedRoute>} />
-      <Route path="/flashcards" element={<ProtectedRoute><FlashcardsPage /></ProtectedRoute>} />
-      <Route path="/exchange" element={<ProtectedRoute><ExchangePage /></ProtectedRoute>} />
-      <Route path="/tests" element={<ProtectedRoute><TestsPage /></ProtectedRoute>} />
-      <Route path="/mock-exam" element={<ProtectedRoute><MockExamPage /></ProtectedRoute>} />
-      <Route path="/tests/exam" element={<ProtectedRoute><MockExamPage /></ProtectedRoute>} />
-      <Route path="/insights" element={<ProtectedRoute><InsightsPage /></ProtectedRoute>} />
+      {/* Protected (shared persistent 3D ocean-navy backdrop across all inner pages) */}
+      <Route element={<ProtectedLayout />}>
+        <Route path="/chat" element={<ChatPage />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/tasks" element={<TasksPage />} />
+        <Route path="/activities" element={<ActivitiesPage />} />
+        <Route path="/pronunciation" element={<PronunciationPage />} />
+        <Route path="/flashcards" element={<FlashcardsPage />} />
+        <Route path="/exchange" element={<ExchangePage />} />
+        <Route path="/tests" element={<TestsPage />} />
+        <Route path="/mock-exam" element={<MockExamPage />} />
+        <Route path="/tests/exam" element={<MockExamPage />} />
+        <Route path="/insights" element={<InsightsPage />} />
+      </Route>
 
       {/* Default */}
       <Route path="*" element={<Navigate to="/chat" replace />} />

@@ -2,7 +2,7 @@
 
 .me-layout {
   min-height: 100vh;
-  background: var(--bg, #0b0f19);
+  background: var(--bg, transparent);
   color: var(--text, #f8fafc);
   display: flex;
   flex-direction: column;
@@ -14,9 +14,9 @@
   align-items: center;
   gap: 16px;
   padding: 16px 28px;
-  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
-  background: rgba(13, 17, 28, 0.85);
-  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(11, 17, 32, 0.78);
+  backdrop-filter: blur(10px);
   position: sticky;
   top: 0;
   z-index: 20;

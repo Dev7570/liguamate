@@ -10,6 +10,7 @@ import { Canvas } from '@react-three/fiber';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import RoleplayScene from '../components/chat/RoleplayScene';
+import LinguaMateLogo from '../components/LinguaMateLogo';
 import '../styles/chat.css';
 
 // Suggested conversation starters
@@ -444,10 +445,7 @@ export default function ChatPage() {
       {/* ── Sidebar ──────────────────────────────────────────── */}
       <aside className={`chat-sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="chat-sidebar-header">
-          <div className="chat-sidebar-logo">
-            <div className="chat-sidebar-logo-icon">🌟</div>
-            <span className="chat-sidebar-logo-text">LinguaMate</span>
-          </div>
+          <LinguaMateLogo size={36} showTagline={false} />
         </div>
 
         <div className="chat-sidebar-actions">

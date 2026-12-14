@@ -152,17 +152,19 @@ function ParticleOrbitRing({ count, radius, thickness, tilt, speed, reverse, red
   );
 }
 
-function LanguageGlobe({ isMobile, reducedMotion }) {
+function LanguageGlobe({ isMobile, reducedMotion, ambient = false }) {
   const globeGroupRef = useRef(null);
   const wireframeRef = useRef(null);
   const innerShellRef = useRef(null);
   const timeRef = useRef(0);
 
-  const basePosition = useMemo(
-    () => (isMobile ? [0, 1.35, -1.6] : [-2.05, 0.05, 0]),
-    [isMobile]
-  );
-  const scale = isMobile ? 0.62 : 1.0;
+  const basePosition = useMemo(() => {
+    if (ambient) {
+      return isMobile ? [0, 0.9, -2.4] : [1.85, 0.05, -1.7];
+    }
+    return isMobile ? [0, 1.35, -1.6] : [-2.05, 0.05, 0];
+  }, [isMobile, ambient]);
+  const scale = isMobile ? (ambient ? 0.52 : 0.62) : ambient ? 0.88 : 1.0;
 
   useFrame((_, delta) => {
     if (!globeGroupRef.current) return;
@@ -178,7 +180,7 @@ function LanguageGlobe({ isMobile, reducedMotion }) {
     globeGroupRef.current.position.z = basePosition[2];
 
     if (wireframeRef.current) {
-      wireframeRef.current.rotation.y += safeDelta * 0.16;
+      wireframeRef.current.rotation.y += safeDelta * (ambient ? 0.1 : 0.16);
       wireframeRef.current.rotation.x = Math.sin(elapsed * 0.25) * 0.12;
     }
     if (innerShellRef.current) {
@@ -191,7 +193,7 @@ function LanguageGlobe({ isMobile, reducedMotion }) {
       {/* Soft inner core glow */}
       <mesh>
         <sphereGeometry args={[0.62, 18, 18]} />
-        <meshBasicMaterial color={PALETTE.cyan} transparent opacity={0.18} />
+        <meshBasicMaterial color={PALETTE.cyan} transparent opacity={ambient ? 0.12 : 0.18} />
       </mesh>
 
       {/* Translucent glass sphere */}
@@ -200,9 +202,9 @@ function LanguageGlobe({ isMobile, reducedMotion }) {
         <meshStandardMaterial
           color="#162B5C"
           emissive={PALETTE.blue}
-          emissiveIntensity={0.28}
+          emissiveIntensity={ambient ? 0.18 : 0.28}
           transparent
-          opacity={0.42}
+          opacity={ambient ? 0.24 : 0.42}
           roughness={0.2}
           metalness={0.3}
         />
@@ -215,10 +217,10 @@ function LanguageGlobe({ isMobile, reducedMotion }) {
           <meshStandardMaterial
             color={PALETTE.cyan}
             emissive={PALETTE.blue}
-            emissiveIntensity={1.1}
+            emissiveIntensity={ambient ? 0.65 : 1.1}
             wireframe
             transparent
-            opacity={0.62}
+            opacity={ambient ? 0.32 : 0.62}
             toneMapped={false}
           />
         </mesh>
@@ -228,27 +230,27 @@ function LanguageGlobe({ isMobile, reducedMotion }) {
             color={PALETTE.cyan}
             wireframe
             transparent
-            opacity={0.24}
+            opacity={ambient ? 0.14 : 0.24}
           />
         </mesh>
       </group>
 
       {/* Glowing blue-cyan particle rings orbiting the globe */}
       <ParticleOrbitRing
-        count={isMobile ? 110 : 230}
+        count={isMobile ? 90 : ambient ? 150 : 230}
         radius={1.82}
         thickness={0.24}
         tilt={[0.42, 0.2, 0.25]}
-        speed={0.22}
+        speed={ambient ? 0.14 : 0.22}
         reverse={false}
         reducedMotion={reducedMotion}
       />
       <ParticleOrbitRing
-        count={isMobile ? 90 : 185}
+        count={isMobile ? 75 : ambient ? 120 : 185}
         radius={2.16}
         thickness={0.28}
         tilt={[-0.55, 0.15, -0.35]}
-        speed={0.16}
+        speed={ambient ? 0.1 : 0.16}
         reverse
         reducedMotion={reducedMotion}
       />
@@ -503,7 +505,8 @@ function CameraParallaxRig({ pointerRef, reducedMotion }) {
   return null;
 }
 
-export default function Scene3D({ contained = false }) {
+export default function Scene3D({ contained = false, variant = 'hero' }) {
+  const ambient = variant === 'ambient';
   const [isMobile, setIsMobile] = useState(
     () => (typeof window !== 'undefined' ? window.innerWidth < 768 : false)
   );
@@ -580,8 +583,8 @@ export default function Scene3D({ contained = false }) {
     };
   }, []);
 
-  const particleCount = isMobile ? 90 : 180;
-  const bubbleCount = isMobile ? 10 : 22;
+  const particleCount = ambient ? (isMobile ? 55 : 110) : isMobile ? 90 : 180;
+  const bubbleCount = ambient ? (isMobile ? 6 : 12) : isMobile ? 10 : 22;
   const activeLoop = !reducedMotion && inView && !isScrolling;
 
   return (
@@ -594,36 +597,38 @@ export default function Scene3D({ contained = false }) {
     >
       <Canvas
         frameloop={activeLoop ? 'always' : 'demand'}
-        dpr={[1, 1.25]}
+        dpr={ambient ? [1, 1.15] : [1, 1.25]}
         camera={{ position: [0, 0, 6.2], fov: 46 }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: !ambient, powerPreference: 'high-performance' }}
       >
         <color attach="background" args={[PALETTE.navyStart]} />
         <NavyGradientBackdrop />
 
-        <ambientLight intensity={0.45} />
-        <directionalLight position={[6, 8, 5]} intensity={0.9} color="#E0F2FE" />
-        <pointLight position={[-3, 1.5, 2]} intensity={1.8} color={PALETTE.cyan} distance={10} />
-        <pointLight position={[3, -2, 2]} intensity={1.1} color={PALETTE.purple} distance={10} />
+        <ambientLight intensity={ambient ? 0.38 : 0.45} />
+        <directionalLight position={[6, 8, 5]} intensity={0.85} color="#E0F2FE" />
+        <pointLight position={[-3, 1.5, 2]} intensity={ambient ? 1.2 : 1.8} color={PALETTE.cyan} distance={10} />
+        <pointLight position={[3, -2, 2]} intensity={ambient ? 0.9 : 1.1} color={PALETTE.purple} distance={10} />
 
         <Suspense fallback={null}>
-          <LanguageGlobe isMobile={isMobile} reducedMotion={reducedMotion} />
+          <LanguageGlobe isMobile={isMobile} reducedMotion={reducedMotion} ambient={ambient} />
           <AmbientParticles count={particleCount} reducedMotion={reducedMotion} />
           <SpeechBubbleField count={bubbleCount} reducedMotion={reducedMotion} />
           <GlowingOrbs reducedMotion={reducedMotion} />
           <CameraParallaxRig pointerRef={pointerRef} reducedMotion={reducedMotion} />
 
-          <PostProcessingBoundary>
-            <EffectComposer multisampling={0}>
-              <Bloom
-                mipmapBlur
-                levels={3}
-                luminanceThreshold={0.85}
-                luminanceSmoothing={0.45}
-                intensity={0.75}
-              />
-            </EffectComposer>
-          </PostProcessingBoundary>
+          {!ambient && (
+            <PostProcessingBoundary>
+              <EffectComposer multisampling={0}>
+                <Bloom
+                  mipmapBlur
+                  levels={3}
+                  luminanceThreshold={0.85}
+                  luminanceSmoothing={0.45}
+                  intensity={0.75}
+                />
+              </EffectComposer>
+            </PostProcessingBoundary>
+          )}
         </Suspense>
       </Canvas>
     </div>

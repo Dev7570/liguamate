@@ -1,7 +1,7 @@
 /* ── Pronunciation Page Styles ───────────────────────────────────────────── */
 .pron-layout { min-height: 100vh; background: var(--bg); display: flex; flex-direction: column; }
 .pron-loading { display: flex; align-items: center; justify-content: center; height: 100vh; flex-direction: column; gap: 16px; color: var(--text-secondary); }
-.pron-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid var(--border); backdrop-filter: blur(20px); position: sticky; top: 0; z-index: 10; background: rgba(var(--bg-rgb,13,10,25),0.9); }
+.pron-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 10; background: rgba(11,17,32,0.78); }
 .pron-back-btn { background: transparent; border: 1px solid var(--border); color: var(--text-secondary); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; }
 .pron-back-btn:hover { border-color: var(--primary); color: var(--primary); }
 .pron-header-title { display: flex; align-items: center; gap: 10px; }
