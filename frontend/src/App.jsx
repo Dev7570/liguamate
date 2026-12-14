@@ -9,8 +9,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Eager imports — first pages users see (no loading delay)
 import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
-import SignupPage from './pages/SignupPage';
+import Login from './pages/Login';
 
 // Lazy imports — code-split heavy pages for smaller initial bundle
 const ChatPage = lazy(() => import('./pages/ChatPage'));
@@ -91,7 +90,7 @@ function AppRoutes() {
         path="/login"
         element={
           <PublicRoute>
-            <LoginPage />
+            <Login initialMode="login" />
           </PublicRoute>
         }
       />
@@ -99,7 +98,7 @@ function AppRoutes() {
         path="/signup"
         element={
           <PublicRoute>
-            <SignupPage />
+            <Login initialMode="signup" />
           </PublicRoute>
         }
       />
